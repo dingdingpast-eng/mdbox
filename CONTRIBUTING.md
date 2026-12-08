@@ -14,12 +14,17 @@
 **不需要** Visual Studio Build Tools、Python 或任何原生编译工具链 —— 项目刻意保持零原生模块。
 
 ```powershell
-git clone https://github.com/your-name/mdbox.git
+git clone https://github.com/dingdingpast-eng/mdbox.git
 cd mdbox
 pnpm install          # 会顺带下载 Electron 二进制（约 120MB）
 pnpm test             # 9 个测试套件
 .\start.cmd           # 首次运行；之后双击 mdbox.vbs
+pnpm dist             # 生成安装包 dist\mdbox-<版本>-x64-setup.exe
 ```
+
+打包时注意：`app.asar` 只有约 1.9 MB，因为渲染层的依赖全部被 esbuild 内联，
+主进程只用 Node 内置模块。**不要**把运行库加回 `dependencies` —— 那会让安装包凭空多出
+30 MB，而且没有任何东西在运行时 require 它们。新增前端库请加到 `devDependencies`。
 
 ## 硬性约定
 

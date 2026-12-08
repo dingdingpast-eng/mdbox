@@ -3,7 +3,7 @@
 ## 报告漏洞
 
 请不要开公开 issue。用 GitHub 的
-[私密漏洞报告](https://github.com/your-name/mdbox/security/advisories/new)，
+[私密漏洞报告](https://github.com/dingdingpast-eng/mdbox/security/advisories/new)，
 或直接邮件联系维护者。
 
 请说明：影响版本、复现步骤、以及能证明影响的最小样例（例如一段能触发问题的 Markdown）。

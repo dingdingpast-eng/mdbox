@@ -1,8 +1,9 @@
 # mdbox
 
-[![CI](https://github.com/your-name/mdbox/actions/workflows/ci.yml/badge.svg)](https://github.com/your-name/mdbox/actions/workflows/ci.yml)
+[![CI](https://github.com/dingdingpast-eng/mdbox/actions/workflows/ci.yml/badge.svg)](https://github.com/dingdingpast-eng/mdbox/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dingdingpast-eng/mdbox)](https://github.com/dingdingpast-eng/mdbox/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#环境要求)
+[![Platform](https://img.shields.io/badge/platform-Windows%20x64-lightgrey.svg)](#环境要求)
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-brightgreen.svg)](#环境要求)
 
 一个**本地 Markdown 与文本文件阅读器 + 编辑器**：双击文件直接进入干净的阅读视图，
@@ -54,8 +55,22 @@
 
 ## 快速开始
 
+### 方式一：安装包（推荐）
+
+从 [Releases](https://github.com/dingdingpast-eng/mdbox/releases) 下载 `mdbox-<版本>-x64-setup.exe`，
+双击安装。**不需要管理员权限**（按当前用户安装），也不需要 Node.js。
+
+安装程序会一并注册 `.md` / `.txt` / `.json` 等常见文本格式的「打开方式」，
+并在开始菜单和桌面创建快捷方式。卸载走「设置 → 应用」或安装目录里的
+`Uninstall mdbox.exe`，会一并清理文件关联。
+
+> 如果某个扩展名之前被你手动指定过其它程序，Windows 会保留你的选择（系统保护这个设置，
+> 任何程序都改不了）。右键该文件 → 打开方式 → 选 mdbox → 勾选「始终使用」即可。
+
+### 方式二：从源码运行
+
 ```powershell
-git clone https://github.com/your-name/mdbox.git
+git clone https://github.com/dingdingpast-eng/mdbox.git
 cd mdbox
 pnpm install      # 顺带下载 Electron 二进制，约 120MB
 .\start.cmd       # 首次运行；之后双击 mdbox.vbs 即可
@@ -84,7 +99,19 @@ pnpm start
 > `Cannot read properties of undefined (reading 'registerSchemesAsPrivileged')`。
 > `start.cmd` 和 `mdbox.vbs` 都已经显式清掉它。
 
-想把 `.md` 等格式的默认打开方式也交给 mdbox，见[设为默认打开方式](#设为默认打开方式)。
+源码方式下用 `set-default.cmd` 注册文件关联，见[设为默认打开方式](#设为默认打开方式)。
+
+### 自己打包
+
+```powershell
+pnpm dist        # 生成 dist\mdbox-<版本>-x64-setup.exe
+pnpm dist:dir    # 只生成 dist\win-unpacked\，不打包（调试用）
+```
+
+安装包约 116 MB，其中 Electron 运行时占绝大部分；`app.asar` 只有 1.9 MB ——
+渲染层的依赖全部被 esbuild 内联进 `app.bundle.js`，主进程只用 Node 内置模块，
+所以**不需要**把 `node_modules` 打进包里。
+
 
 ## 配置
 
@@ -297,7 +324,7 @@ mdbox/
     watcher.js            fs.watchFile 轮询检测外部修改
     settings.js           settings.json 读写（同样原子，容忍 BOM）
     images.js             mdimg:// 的路径解析与 MIME 判定
-    data-dir.js           数据目录解析（默认 .cache/userdata）
+    data-dir.js           数据目录解析（源码检出用项目内，安装版用 AppData）
   renderer/
     index.html            界面骨架
     style.css             主题变量 + 全部样式
@@ -311,11 +338,18 @@ mdbox/
     mdbox.ico             文件关联用的图标
   scripts/
     build-renderer.js     esbuild 打包
+    build-nsis-include.js 从格式表生成卸载清理脚本
     ensure-electron.js    补下载 Electron 二进制
     list-associations.js  把格式表输出成 JSON，供注册脚本读取
     set-file-association.ps1  注册 / 撤销文件关联（需 UTF-8 BOM）
+  build/
+    uninstall-associations.nsh  构建时生成，卸载时清理文件关联
+  electron-builder.config.js   打包配置（关联清单从 src/formats.js 生成）
   test/                   无框架测试，node test/xxx.js 直接跑
-  set-default.cmd         文件关联的入口脚本
+  mdbox.vbs               静默启动器（无控制台窗口）
+  start.cmd               启动入口（首次运行 / safe / debug）
+  set-default.cmd         源码方式下的文件关联入口
+  dist/                   打包产物（已 gitignore）
 ```
 
 ## 测试
@@ -394,12 +428,12 @@ del .cache\use-safe-mode
 
 这些是当前版本的边界，不是 bug：
 
-- **没有安装包**。需要 Node.js + `pnpm install`，不是双击就能用的独立程序。
-  要做成安装包需要引入 electron-builder（会带来构建工具链依赖），目前刻意没做。
-- **仅支持 Windows**。启动器（`.cmd`/`.vbs`）和文件关联脚本都是 Windows 专用；
+- **安装包未签名**。首次运行会有 SmartScreen 警告（「更多信息 → 仍要运行」）。
+  要消除它需要代码签名证书，在 `release.yml` 里配 `CSC_LINK` / `CSC_KEY_PASSWORD` 即可。
+- **仅支持 Windows x64**。启动器（`.cmd`/`.vbs`）、文件关联和安装包都是 Windows 专用；
   核心逻辑（`src/`、`renderer/`）本身是跨平台的。
-- **「打开方式」里显示为 Electron**。启动的是 `electron.exe`，Windows 取的是 exe 的文件描述。
-- **文件关联最后一步要手动确认**。Windows 保护 `UserChoice`，程序无法静默修改默认应用。
+- **文件关联最后一步可能仍要手动确认**。Windows 保护 `UserChoice`，程序无法静默修改
+  已经指定过的默认应用。全新安装不受影响。
 - **不支持数学公式与 Mermaid 图表**。KaTeX 和 Mermaid 的体积（后者解包 128MB）与
   「小而可读」的定位冲突，需要的话得单独做懒加载。
 - **`.cmd`/`.bat`/`.html`/`.svg` 不注册为默认程序**。会破坏脚本执行和浏览器/看图器。

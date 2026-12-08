@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: 作为草稿发布
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build installer
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Cache Electron and electron-builder downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            .cache/electron
+            .cache/electron-builder
+          key: electron-${{ runner.os }}-${{ hashFiles('package.json') }}
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The installer is only as good as the code inside it.
+      - name: Test
+        run: pnpm test
+
+      - name: Build installer
+        run: pnpm dist
+        env:
+          # Unsigned builds are fine for a personal tool; set these secrets to
+          # sign the installer instead of showing the SmartScreen warning.
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdbox-installer
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}
+          files: |
+            dist/*.exe
+            dist/*.blockmap
+          generate_release_notes: true
+          body: |
+            Windows 安装包（x64）：下载 `mdbox-*-setup.exe` 运行即可，**不需要管理员权限**
+            （按当前用户安装）。
+
+            安装程序会注册 `.md` / `.txt` / `.json` 等常见文本格式的「打开方式」。
+            如果某个扩展名之前被你手动指定过其它程序，Windows 会保留你的选择，
+            需要右键该文件 → 打开方式 → 选择 mdbox 并勾选「始终使用」。

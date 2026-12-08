@@ -16,12 +16,12 @@
   "author": "涂岳俊 <dingdingpast@outlook.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/your-name/mdbox.git"
+    "url": "git+https://github.com/dingdingpast-eng/mdbox.git"
   },
   "bugs": {
-    "url": "https://github.com/your-name/mdbox/issues"
+    "url": "https://github.com/dingdingpast-eng/mdbox/issues"
   },
-  "homepage": "https://github.com/your-name/mdbox#readme",
+  "homepage": "https://github.com/dingdingpast-eng/mdbox#readme",
   "main": "main.js",
   "engines": {
     "node": ">=20"
@@ -38,9 +38,13 @@
     "test:encoding": "node test/encoding.js",
     "test:formats": "node test/formats.js",
     "test:e2e": "node test/e2e.js",
-    "smoke": "electron . --smoke"
+    "smoke": "electron . --smoke",
+    "predist": "node scripts/build-renderer.js && node scripts/build-nsis-include.js",
+    "dist": "electron-builder --win --config electron-builder.config.js",
+    "dist:dir": "electron-builder --win --dir --config electron-builder.config.js"
   },
-  "dependencies": {
+  "dependencies": {},
+  "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
@@ -55,15 +59,13 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
-    "codemirror": "^6.0.2",
     "dompurify": "^3.5.1",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "highlight.js": "^11.12.0",
+    "jsdom": "^31.0.1",
     "markdown-it": "^15.0.3",
     "markdown-it-task-lists": "^2.1.1"
-  },
-  "devDependencies": {
-    "electron": "45.6.1",
-    "esbuild": "^0.28.2",
-    "jsdom": "^31.0.1"
   }
 }

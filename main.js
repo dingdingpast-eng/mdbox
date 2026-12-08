@@ -22,13 +22,34 @@ const os = require('node:os');
  * that happens before the app installs its own handlers. Writing our own trace
  * from the first line is the only way to see why a launch failed.
  *
- * Read .cache/boot.log after a failed start.
+ * The location has to be decided before electron is even loaded, so it is found
+ * by probing writability rather than by asking app.isPackaged: an installed
+ * build lives under Program Files, where writing next to the executable fails.
  */
-const BOOT_LOG = path.join(__dirname, '.cache', 'boot.log');
+function pickBootLogPath() {
+  const candidates = [
+    path.join(__dirname, '.cache', 'boot.log'),
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'mdbox', 'boot.log') : null,
+    path.join(os.tmpdir(), 'mdbox-boot.log'),
+  ].filter(Boolean);
+
+  for (const candidate of candidates) {
+    try {
+      fs.mkdirSync(path.dirname(candidate), { recursive: true });
+      fs.appendFileSync(candidate, '');
+      return candidate;
+    } catch {
+      /* read-only location, try the next one */
+    }
+  }
+  return null;
+}
+
+const BOOT_LOG = pickBootLogPath();
 
 function bootLog(message) {
+  if (!BOOT_LOG) return;
   try {
-    fs.mkdirSync(path.dirname(BOOT_LOG), { recursive: true });
     fs.appendFileSync(BOOT_LOG, `[${new Date().toISOString()}] ${message}\n`);
   } catch {
     /* tracing must never break startup */
@@ -48,8 +69,7 @@ process.on('unhandledRejection', (err) => {
 });
 
 try {
-  fs.mkdirSync(path.dirname(BOOT_LOG), { recursive: true });
-  fs.writeFileSync(BOOT_LOG, '');
+  if (BOOT_LOG) fs.writeFileSync(BOOT_LOG, '');
 } catch {
   /* ignore */
 }
@@ -107,6 +127,10 @@ function setupDataDir() {
   const isTest = IS_E2E || IS_SMOKE;
   const dir = resolveDataDir({
     appDir: __dirname,
+    // An installed build cannot write next to the executable, so AppData is the
+    // only usable location there. A dev checkout keeps its data in the project.
+    defaultDir: app.getPath('userData'),
+    preferAppDir: !app.isPackaged,
     envVar: isTest ? 'MDBOX_TEST_USER_DATA' : 'MDBOX_USER_DATA',
     subdir: isTest ? 'test-userdata' : 'userdata',
     setPath: (chosen) => app.setPath('userData', chosen),
@@ -530,24 +554,38 @@ if (!gotLock) {
     if (IS_SMOKE) {
       // Headless sanity check: prove the window loads, the preload bridge is
       // wired, and the markdown pipeline actually produced DOM.
+      //
+      // did-finish-load fires while the renderer's boot() is still awaiting its
+      // IPC calls, so sampling immediately races the welcome tab into existence.
+      // Poll until the UI settles instead.
       win.webContents.once('did-finish-load', async () => {
         try {
-          const report = await win.webContents.executeJavaScript(`(() => {
-            const preview = document.getElementById('preview');
-            return {
-              bridge: Boolean(window.mdbox && window.mdbox.version),
-              tabs: document.querySelectorAll('#tabbar .tab').length,
-              headings: preview ? preview.querySelectorAll('h1, h2, h3').length : 0,
-              tables: preview ? preview.querySelectorAll('table').length : 0,
-              tasks: preview ? preview.querySelectorAll('li.task-list-item').length : 0,
-              code: preview ? preview.querySelectorAll('pre code').length : 0,
-              theme: document.documentElement.dataset.theme || null,
+          const report = await win.webContents.executeJavaScript(`(async () => {
+            const deadline = Date.now() + 8000;
+            const snapshot = () => {
+              const preview = document.getElementById('preview');
+              return {
+                bridge: Boolean(window.mdbox && window.mdbox.version),
+                tabs: document.querySelectorAll('#tabbar .tab').length,
+                headings: preview ? preview.querySelectorAll('h1, h2, h3').length : 0,
+                tables: preview ? preview.querySelectorAll('table').length : 0,
+                tasks: preview ? preview.querySelectorAll('li.task-list-item').length : 0,
+                code: preview ? preview.querySelectorAll('pre code').length : 0,
+                theme: document.documentElement.dataset.theme || null,
+              };
             };
+            let report = snapshot();
+            while ((report.tabs === 0 || report.headings === 0) && Date.now() < deadline) {
+              await new Promise((resolve) => setTimeout(resolve, 100));
+              report = snapshot();
+            }
+            return report;
           })()`);
           bootLog(`smoke ${JSON.stringify(report)}`);
           const ok =
             report.bridge && report.tabs > 0 && report.headings > 0 && report.tables > 0;
           process.exitCode = ok ? 0 : 1;
+          bootLog(`smoke ok=${ok}`);
         } catch (err) {
           bootLog(`smoke failed: ${err && err.message}`);
           process.exitCode = 1;
