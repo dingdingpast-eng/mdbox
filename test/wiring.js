@@ -230,6 +230,7 @@ const EXPECTED_BRIDGE_KEYS = [
   'version',
   'getSettings',
   'setSettings',
+  'getLocale',
   'openFileDialog',
   'openFolderDialog',
   'saveFileDialog',
@@ -292,7 +293,50 @@ check(
 );
 
 /* ------------------------------------------------------------------ */
-/* 6. Informational: handlers with no caller                          */
+/* 6. Every i18n key used by the app exists in the dictionary          */
+/* ------------------------------------------------------------------ */
+
+const { MESSAGES, DEFAULT_LOCALE, LOCALES } = require(path.join(root, 'src', 'i18n.js'));
+const menuModelSrc = fs.readFileSync(path.join(root, 'renderer', 'lib', 'menu-model.js'), 'utf8');
+
+const dictionaryKeys = new Set(Object.keys(MESSAGES[DEFAULT_LOCALE] || {}));
+
+// Static markup: data-i18n, data-i18n-title and data-i18n-aria-label.
+const htmlKeys = unique(collect(htmlSrc, /data-i18n(?:-title|-aria-label)?="([^"]+)"/g));
+// Runtime lookups: tr('key') in main.js and renderer/app.js, t('key') in menu-model.js.
+const callKeys = unique([
+  ...collect(mainSrc, /\btr\(\s*'([^']+)'/g),
+  ...collect(appSrc, /\btr\(\s*'([^']+)'/g),
+  ...collect(menuModelSrc, /\bt\(\s*'([^']+)'/g),
+]);
+
+check('index.html 使用了 data-i18n 标记', htmlKeys.length > 0);
+check('代码里有 t()/tr() 调用', callKeys.length > 0);
+
+const missingHtmlKeys = htmlKeys.filter((key) => !dictionaryKeys.has(key));
+const missingCallKeys = callKeys.filter((key) => !dictionaryKeys.has(key));
+
+check(
+  `index.html 的 data-i18n 键都在字典里（缺失：${formatList(missingHtmlKeys)}）`,
+  missingHtmlKeys.length === 0,
+);
+check(
+  `main/app/menu-model 的翻译键都在字典里（缺失：${formatList(missingCallKeys)}）`,
+  missingCallKeys.length === 0,
+);
+
+// Self-check: a key that does not exist must be reported, not silently skipped.
+const syntheticKeys = collect("tr('menu.file.openFile'); tr('no.such.key')", /\btr\(\s*'([^']+)'/g);
+const syntheticMissingKey = syntheticKeys.filter((key) => !dictionaryKeys.has(key));
+check(
+  '自检：不存在的翻译键会被报出',
+  syntheticMissingKey.length === 1 && syntheticMissingKey[0] === 'no.such.key',
+);
+
+check(`字典覆盖 ${LOCALES.length} 种语言`, LOCALES.every((locale) => Boolean(MESSAGES[locale])));
+
+/* ------------------------------------------------------------------ */
+/* 7. Informational: handlers with no caller                          */
 /* ------------------------------------------------------------------ */
 
 const uncalledHandlers = mainHandled.filter((channel) => !preloadInvoked.includes(channel));

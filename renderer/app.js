@@ -2,13 +2,17 @@
  * Renderer entry point.
  *
  * Owns all UI state: tabs, the folder tree, the preview, and the save/conflict
- * flows. Filesystem access goes exclusively through window.mdbox (preload).
+ * flows. Filesystem access goes exclusively through window.peek (preload).
+ *
+ * Every user-facing string goes through tr(), so switching the language only
+ * needs a re-render of the current state instead of a page reload.
  */
 
 import { createMarkdown, renderCodeBlock, renderPlainText } from './lib/markdown.js';
 import { createEditor } from './lib/editor.js';
 import { basename, dirname } from './lib/paths.js';
 import { formatFor, isSupported, KIND_MARKDOWN, KIND_TEXT } from '../src/formats.js';
+import { t, resolveLanguage, resolveLocale, nextLanguageSetting } from '../src/i18n.js';
 import {
   buildContextMenu,
   clampFontSize,
@@ -17,44 +21,25 @@ import {
   FONT_DEFAULT,
 } from './lib/menu-model.js';
 
-const api = window.mdbox;
-
-const WELCOME = `# 欢迎使用 mdbox
-
-一个本地 Markdown 预览与编辑器。
-
-## 用法
-
-- \`Ctrl+O\` 打开文件，\`Ctrl+Shift+O\` 打开文件夹
-- \`Ctrl+S\` 保存，\`Ctrl+Shift+S\` 另存为
-- \`Ctrl+B\` 切换侧栏，\`Ctrl+E\` 切换预览，\`Ctrl+Shift+T\` 切换主题
-- \`Ctrl+F\` 查找，\`Ctrl+W\` 关闭标签页
-
-## 支持
-
-- 标题、粗体、斜体、~~删除线~~、引用、分隔线
-- 表格、任务列表、代码高亮
-- 本地图片（相对路径自动解析）
-
-| 功能 | 状态 |
-| --- | --- |
-| 分屏实时预览 | 已支持 |
-| 外部修改检测 | 已支持 |
-| 深色 / 浅色主题 | 已支持 |
-
-- [x] 打开本地文件
-- [x] 编辑并保存
-- [ ] 数学公式（未实现）
-`;
+const api = window.peek;
 
 const state = {
   settings: {
     theme: 'system',
+    language: null,
     sidebarWidth: 260,
     sidebarVisible: true,
     previewVisible: true,
     previewFontSize: FONT_DEFAULT,
   },
+  // Effective UI locale. Seeded from the browser so the first paint and the
+  // preload-failure screen are already in the right language; boot() replaces it
+  // with the locale the main process resolved.
+  locale: resolveLanguage(null, typeof navigator === 'undefined' ? null : navigator.language),
+  // app.getLocale() as reported by main, used when settings.language is null.
+  systemLocale: null,
+  // settings.language: null means "follow the system".
+  language: null,
   // 'preview' is the reading view: rendered markdown only, no chrome at all.
   // 'edit' is the split editor. A file opened from outside starts in preview.
   mode: 'edit',
@@ -106,6 +91,11 @@ const el = {
 
 function activeTab() {
   return state.tabs.find((tab) => tab.id === state.activeId) || null;
+}
+
+/** Translates a key into the current UI locale. */
+function tr(key, params) {
+  return t(key, state.locale, params);
 }
 
 function toast(message, kind = 'info') {
@@ -163,6 +153,85 @@ function countWords(text) {
 }
 
 /* ------------------------------------------------------------------ */
+/* language                                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Fills every static string in index.html from the dictionary.
+ *
+ * The markup keeps its Chinese text as a pre-JS fallback, so this pass is what
+ * makes the shell switch languages without a reload.
+ */
+function applyStaticText() {
+  document.documentElement.lang = state.locale;
+
+  for (const node of document.querySelectorAll('[data-i18n]')) {
+    node.textContent = tr(node.dataset.i18n);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-title]')) {
+    node.title = tr(node.dataset.i18nTitle);
+  }
+  for (const node of document.querySelectorAll('[data-i18n-aria-label]')) {
+    node.setAttribute('aria-label', tr(node.dataset.i18nAriaLabel));
+  }
+}
+
+function welcomeText() {
+  return tr('doc.welcome');
+}
+
+/**
+ * Rewrites the welcome tab in the new language.
+ *
+ * Only untouched welcome tabs are refreshed: once the user has typed into one it
+ * is their document, not a placeholder.
+ */
+function refreshWelcomeTabs() {
+  for (const tab of state.tabs) {
+    if (!tab.welcome || tab.dirty) continue;
+    tab.text = welcomeText();
+    tab.savedText = tab.text;
+    if (state.activeId === tab.id && editor) {
+      editor.setDoc(tab.text);
+      renderPreview();
+    }
+  }
+}
+
+/** Re-renders everything that holds a translated string. */
+function applyLanguageToUi() {
+  applyStaticText();
+  applyTheme(state.settings.theme);
+  updateTabbar();
+  updateTitle();
+  updateStatus();
+  renderTree();
+  refreshWelcomeTabs();
+}
+
+/**
+ * Switches the UI language.
+ *
+ * @param {null|string} language settings.language; null follows the system
+ */
+async function setLanguage(language) {
+  const normalized = language === null || language === undefined || language === '' ? null : resolveLocale(language);
+
+  state.language = normalized;
+  state.settings.language = normalized;
+  state.locale = resolveLanguage(normalized, state.systemLocale);
+
+  applyLanguageToUi();
+  // The main process persists the value and rebuilds the native menu from it.
+  await api.setSettings({ language: normalized });
+}
+
+/** Cycles follow system -> Chinese -> English, same order as the native menu. */
+function cycleLanguage() {
+  setLanguage(nextLanguageSetting(state.language));
+}
+
+/* ------------------------------------------------------------------ */
 /* theme                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -175,7 +244,7 @@ function resolvedTheme(mode) {
 
 function applyTheme(mode) {
   document.documentElement.dataset.theme = resolvedTheme(mode);
-  el.btnTheme.title = `主题：${mode === 'system' ? '跟随系统' : mode === 'light' ? '浅色' : '深色'}`;
+  el.btnTheme.title = tr('menu.context.theme', { theme: themeLabel(mode, state.locale) });
 }
 
 async function setTheme(mode) {
@@ -201,7 +270,7 @@ media.addEventListener('change', () => {
 function applyMode(mode) {
   state.mode = mode === 'preview' ? 'preview' : 'edit';
   el.app.dataset.mode = state.mode;
-  el.btnTheme.title = `主题：${themeLabel(state.settings.theme)}`;
+  applyTheme(state.settings.theme);
 
   if (state.mode === 'preview') {
     // The preview pane is what the reading view shows, so it must not stay
@@ -271,6 +340,8 @@ function showContextMenu(x, y) {
     theme: state.settings.theme,
     fontSize: state.settings.previewFontSize,
     tabCount: state.tabs.length,
+    locale: state.locale,
+    language: state.language,
   });
 
   const menu = document.createElement('div');
@@ -341,11 +412,20 @@ const UNTITLED_FORMAT = {
   associate: true,
 };
 
-function createTab({ path = null, doc = null, text = '' }) {
+/**
+ * Display name of a tab.
+ *
+ * Derived on every render instead of stored: an untitled tab is named from the
+ * dictionary, so it has to follow a language change like the rest of the UI.
+ */
+function tabTitle(tab) {
+  return tab.path ? basename(tab.path) : tr('tab.untitled');
+}
+
+function createTab({ path = null, doc = null, text = '', welcome = false }) {
   const tab = {
     id: state.nextTabId++,
     path,
-    title: path ? basename(path) : '未命名',
     text,
     savedText: text,
     format: (path && formatFor(path)) || UNTITLED_FORMAT,
@@ -355,6 +435,8 @@ function createTab({ path = null, doc = null, text = '' }) {
     mtimeMs: (doc && doc.mtimeMs) || 0,
     dirty: false,
     missing: false,
+    // Marks the placeholder document so it can be retranslated in place.
+    welcome,
   };
   state.tabs.push(tab);
   return tab;
@@ -367,11 +449,11 @@ function updateTabbar() {
     const node = document.createElement('div');
     node.className = `tab${tab.id === state.activeId ? ' active' : ''}`;
     node.dataset.tabId = String(tab.id);
-    node.title = tab.path || tab.title;
+    node.title = tab.path || tabTitle(tab);
 
     const label = document.createElement('span');
     label.className = 'tab-label';
-    label.textContent = tab.title;
+    label.textContent = tabTitle(tab);
 
     const dot = document.createElement('span');
     dot.className = `tab-dirty${tab.dirty ? '' : ' hidden'}`;
@@ -379,7 +461,7 @@ function updateTabbar() {
     const close = document.createElement('button');
     close.className = 'tab-close';
     close.textContent = '×';
-    close.title = '关闭';
+    close.title = tr('tab.close');
     close.dataset.closeTab = String(tab.id);
 
     node.append(label, dot, close);
@@ -390,12 +472,12 @@ function updateTabbar() {
 function updateTitle() {
   const tab = activeTab();
   if (!tab) {
-    el.docTitle.textContent = '未打开文件';
-    document.title = 'mdbox';
+    el.docTitle.textContent = tr('status.noFile');
+    document.title = 'peek';
     return;
   }
-  el.docTitle.textContent = tab.path || `${tab.title}（未保存）`;
-  document.title = `${tab.dirty ? '• ' : ''}${tab.title} — mdbox`;
+  el.docTitle.textContent = tab.path || tr('tab.unsavedTitle', { name: tabTitle(tab) });
+  document.title = `${tab.dirty ? '• ' : ''}${tabTitle(tab)} — peek`;
 }
 
 async function activateTab(id) {
@@ -423,7 +505,7 @@ async function activateTab(id) {
  */
 async function openPath(filePath, { preview = false } = {}) {
   if (!isSupported(filePath)) {
-    toast(`不支持的文件类型：${basename(filePath)}`, 'error');
+    toast(tr('toast.unsupportedType', { name: basename(filePath) }), 'error');
     return;
   }
 
@@ -440,7 +522,7 @@ async function openPath(filePath, { preview = false } = {}) {
     await activateTab(tab.id);
     if (preview) applyMode('preview');
   } catch (err) {
-    toast(`打开失败：${err && err.message ? err.message : filePath}`, 'error');
+    toast(tr('toast.openFailed', { error: err && err.message ? err.message : filePath }), 'error');
   }
 }
 async function closeTab(id) {
@@ -450,12 +532,12 @@ async function closeTab(id) {
   const tab = state.tabs[index];
   if (tab.dirty) {
     const choice = await showModal({
-      title: '未保存的修改',
-      message: `「${tab.title}」有未保存的修改，确定关闭吗？`,
+      title: tr('modal.unsavedChanges'),
+      message: tr('modal.unsavedChangesMessage', { name: tabTitle(tab) }),
       buttons: [
-        { label: '取消', value: 'cancel' },
-        { label: '不保存', value: 'discard' },
-        { label: '保存并关闭', value: 'save', primary: true },
+        { label: tr('modal.cancel'), value: 'cancel' },
+        { label: tr('modal.discard'), value: 'discard' },
+        { label: tr('modal.saveAndClose'), value: 'save', primary: true },
       ],
     });
 
@@ -532,25 +614,30 @@ function schedulePreview() {
 function updateStatus() {
   const tab = activeTab();
   if (!tab) {
-    el.statusPath.textContent = '就绪';
+    el.statusPath.textContent = tr('status.ready');
     el.statusEncoding.textContent = '';
     el.statusCursor.textContent = '';
     el.statusWords.textContent = '';
     return;
   }
 
-  el.statusPath.textContent = tab.path || '未保存的新文件';
+  el.statusPath.textContent = tab.path || tr('status.unsavedFile');
+
+  // The format label comes from src/formats.js, which the installer scripts also
+  // read, so it is shown verbatim instead of being translated here.
   const newlineLabel = tab.newline === 'crlf' ? 'CRLF' : tab.newline === 'cr' ? 'CR' : 'LF';
   const formatLabel = (tab.format || UNTITLED_FORMAT).label;
-  el.statusEncoding.textContent = `${formatLabel} · ${tab.encoding.toUpperCase()} · ${newlineLabel}${
-    tab.missing ? ' · 文件已删除' : ''
-  }`;
+  const encodingParts = [formatLabel, tab.encoding.toUpperCase(), newlineLabel];
+  if (tab.missing) encodingParts.push(tr('status.deleted'));
+  el.statusEncoding.textContent = encodingParts.join(' · ');
 
   const { words, chars } = countWords(tab.text);
-  el.statusWords.textContent = `${words} 词 · ${chars} 字符`;
-  el.statusCursor.textContent = `行 ${cursorInfo.line}，列 ${cursorInfo.col}${
-    cursorInfo.selected ? `（选中 ${cursorInfo.selected}）` : ''
-  }`;
+  el.statusWords.textContent = tr('status.words', { words, chars });
+  // Two fragments rather than one sentence: the selection suffix is optional and
+  // both locales keep it as a parenthetical.
+  el.statusCursor.textContent =
+    tr('status.cursor', { line: cursorInfo.line, col: cursorInfo.col }) +
+    (cursorInfo.selected ? tr('status.cursorSelected', { count: cursorInfo.selected }) : '');
 }
 
 /* ------------------------------------------------------------------ */
@@ -568,7 +655,6 @@ async function writeTab(tab, targetPath) {
 
   const encodingChanged = result.encoding !== tab.encoding;
   tab.path = result.path;
-  tab.title = basename(result.path);
   tab.encoding = result.encoding;
   tab.mtimeMs = result.mtimeMs;
   tab.savedText = tab.text;
@@ -580,7 +666,9 @@ async function writeTab(tab, targetPath) {
   updateStatus();
   updateTreeActive();
 
-  toast(encodingChanged ? '已保存（原 GBK 编码已转为 UTF-8）' : '已保存');
+  // Both keys are spelled out so the wiring test can verify them.
+  if (encodingChanged) toast(tr('toast.savedEncoding'));
+  else toast(tr('toast.saved'));
   return true;
 }
 
@@ -593,7 +681,7 @@ async function saveActive() {
   try {
     return await writeTab(tab, tab.path);
   } catch (err) {
-    toast(`保存失败：${err && err.message ? err.message : '未知错误'}`, 'error');
+    toast(tr('toast.saveFailed', { error: err && err.message ? err.message : tr('error.unknown') }), 'error');
     return false;
   }
 }
@@ -609,7 +697,7 @@ async function saveAs() {
   try {
     return await writeTab(tab, picked.path);
   } catch (err) {
-    toast(`保存失败：${err && err.message ? err.message : '未知错误'}`, 'error');
+    toast(tr('toast.saveFailed', { error: err && err.message ? err.message : tr('error.unknown') }), 'error');
     return false;
   }
 }
@@ -640,7 +728,7 @@ async function handleFileChanged(event) {
   if (event.removed) {
     tab.missing = true;
     updateStatus();
-    toast('文件已在磁盘上被删除', 'error');
+    toast(tr('toast.deleted'), 'error');
     return;
   }
 
@@ -659,9 +747,9 @@ async function handleFileChanged(event) {
         renderPreview();
       }
       updateStatus();
-      toast('文件已在外部修改，已重新载入');
+      toast(tr('toast.externalReload'));
     } catch (err) {
-      toast(`重新载入失败：${err && err.message ? err.message : ''}`, 'error');
+      toast(tr('toast.reloadFailed', { error: err && err.message ? err.message : '' }), 'error');
     }
     return;
   }
@@ -669,7 +757,7 @@ async function handleFileChanged(event) {
   // Dirty and changed on disk: let the user decide, never guess.
   state.pendingConflict = { tabId: tab.id, path: event.path };
   showBanner(
-    '磁盘上的文件已变更，但当前标签有未保存的修改。',
+    tr('banner.conflict'),
     async () => {
       const conflict = state.pendingConflict;
       hideBanner();
@@ -691,14 +779,14 @@ async function handleFileChanged(event) {
         updateTabbar();
         updateTitle();
         updateStatus();
-        toast('已用磁盘版本覆盖本地修改');
+        toast(tr('toast.overwritten'));
       } catch (err) {
-        toast(`重新载入失败：${err && err.message ? err.message : ''}`, 'error');
+        toast(tr('toast.reloadFailed', { error: err && err.message ? err.message : '' }), 'error');
       }
     },
     () => {
       hideBanner();
-      toast('已保留本地修改，保存时会覆盖磁盘版本');
+      toast(tr('toast.keptLocal'));
     },
   );
 }
@@ -712,7 +800,6 @@ async function loadFolder(folderPath) {
   state.treeCache.clear();
   state.expanded.clear();
   state.expanded.add(folderPath);
-  el.folderLabel.textContent = basename(folderPath);
 
   await api.setSettings({ lastFolder: folderPath });
   await ensureDirLoaded(folderPath);
@@ -749,11 +836,13 @@ function treeRow({ label, indent, twisty, onClick, active = false, title }) {
 
 function renderTree() {
   el.tree.textContent = '';
+  // The sidebar header is the folder name, or the "no folder" placeholder.
+  el.folderLabel.textContent = state.folderRoot ? basename(state.folderRoot) : tr('sidebar.noFolder');
 
   if (!state.folderRoot) {
     const empty = document.createElement('div');
     empty.className = 'tree-empty';
-    empty.textContent = '还没有打开文件夹。\n点上方「打开文件夹」或按 Ctrl+Shift+O。';
+    empty.textContent = tr('sidebar.empty');
     el.tree.appendChild(empty);
     return;
   }
@@ -810,7 +899,7 @@ function updateTreeActive() {
 /* menu actions                                                        */
 /* ------------------------------------------------------------------ */
 
-async function handleMenuAction({ action }) {
+async function handleMenuAction({ action, locale }) {
   switch (action) {
     case 'new': {
       const tab = createTab({ text: '' });
@@ -863,6 +952,14 @@ async function handleMenuAction({ action }) {
     case 'toggle-theme':
       cycleTheme();
       break;
+    case 'language':
+      // Right-click item: cycles follow system -> Chinese -> English.
+      await cycleLanguage();
+      break;
+    case 'set-language':
+      // Native menu item: pins one specific language (null = follow system).
+      await setLanguage(locale === undefined ? null : locale);
+      break;
     case 'font-inc':
       await setFontSize(state.settings.previewFontSize + FONT_STEP);
       break;
@@ -887,9 +984,9 @@ async function handleMenuAction({ action }) {
           updateTabbar();
           updateTitle();
           updateStatus();
-          toast('已重新载入');
+          toast(tr('toast.reloaded'));
         } catch (err) {
-          toast(`重新载入失败：${err && err.message ? err.message : ''}`, 'error');
+          toast(tr('toast.reloadFailed', { error: err && err.message ? err.message : '' }), 'error');
         }
       }
       break;
@@ -898,7 +995,7 @@ async function handleMenuAction({ action }) {
       const tab = activeTab();
       if (tab) {
         await api.writeClipboard(tab.text);
-        toast('已复制全文');
+        toast(tr('toast.copiedAll'));
       }
       break;
     }
@@ -917,7 +1014,7 @@ async function handleMenuAction({ action }) {
       if (text) {
         await api.writeClipboard(text);
       } else {
-        toast('没有选中内容');
+        toast(tr('toast.noSelection'));
       }
       break;
     }
@@ -948,9 +1045,14 @@ async function handleMenuAction({ action }) {
     case 'about': {
       const info = await api.appInfo();
       showModal({
-        title: '关于 mdbox',
-        message: `版本 ${info.version}\nElectron ${info.electron}\nChromium ${info.chrome}\n数据目录 ${info.dataDir}`,
-        buttons: [{ label: '好', value: 'ok', primary: true }],
+        title: tr('modal.aboutTitle'),
+        message: tr('modal.aboutMessage', {
+          version: info.version,
+          electron: info.electron,
+          chrome: info.chrome,
+          dataDir: info.dataDir,
+        }),
+        buttons: [{ label: tr('modal.ok'), value: 'ok', primary: true }],
       });
       break;
     }
@@ -1015,7 +1117,7 @@ function showBridgeError() {
   document.body.textContent = '';
   const box = document.createElement('div');
   box.style.cssText = 'padding:32px;font-family:system-ui;line-height:1.8;color:#c93b3b';
-  box.textContent = '预加载脚本未就绪：window.mdbox 不存在。请用 start.cmd debug 查看 Electron 报错。';
+  box.textContent = tr('bridge.missing');
   document.body.appendChild(box);
 }
 
@@ -1026,6 +1128,22 @@ async function boot() {
   }
 
   state.settings = { ...state.settings, ...(await api.getSettings()) };
+  state.language =
+    state.settings.language === null || state.settings.language === undefined
+      ? null
+      : resolveLocale(state.settings.language);
+
+  // The renderer has no app.getLocale(); main resolves the system locale for it.
+  const localeInfo = await api.getLocale().catch(() => null);
+  state.systemLocale =
+    localeInfo && localeInfo.system
+      ? localeInfo.system
+      : typeof navigator === 'undefined'
+        ? null
+        : navigator.language;
+  state.locale = resolveLanguage(state.language, state.systemLocale);
+
+  applyStaticText();
   applyTheme(state.settings.theme);
   applyFontSize(state.settings.previewFontSize);
 
@@ -1086,7 +1204,7 @@ async function boot() {
     if (/^https?:\/\//i.test(href)) {
       api.openExternal(href);
     } else if (href && !href.startsWith('#')) {
-      toast(`不支持的链接：${href}`);
+      toast(tr('toast.unsupportedLink', { href }));
     }
   });
 
@@ -1106,7 +1224,7 @@ async function boot() {
   api.onFilesDropped(async (paths) => {
     const supported = paths.find((item) => isSupported(item));
     if (!supported) {
-      toast('不支持的文件类型');
+      toast(tr('toast.unsupported'));
       return;
     }
     await openPath(supported, { preview: true });
@@ -1118,12 +1236,14 @@ async function boot() {
       return;
     }
     const choice = await showModal({
-      title: '有未保存的修改',
-      message: `以下标签有未保存的修改：\n${dirtyTabs.map((tab) => `· ${tab.title}`).join('\n')}`,
+      title: tr('modal.quitTitle'),
+      message: tr('modal.quitMessage', {
+        list: dirtyTabs.map((tab) => `· ${tabTitle(tab)}`).join('\n'),
+      }),
       buttons: [
-        { label: '取消', value: 'cancel' },
-        { label: '直接退出', value: 'discard' },
-        { label: '保存并退出', value: 'save', primary: true },
+        { label: tr('modal.cancel'), value: 'cancel' },
+        { label: tr('modal.quitDiscard'), value: 'discard' },
+        { label: tr('modal.quitSave'), value: 'save', primary: true },
       ],
     });
 
@@ -1147,7 +1267,6 @@ async function boot() {
       await ensureDirLoaded(state.settings.lastFolder);
       state.folderRoot = state.settings.lastFolder;
       state.expanded.add(state.settings.lastFolder);
-      el.folderLabel.textContent = basename(state.settings.lastFolder);
       renderTree();
     } catch {
       /* a folder that no longer exists is not worth an error dialog */
@@ -1165,18 +1284,18 @@ async function boot() {
     if (!state.tabs.length) {
       // The file could not be read; fall back to a usable editor.
       applyMode('edit');
-      const fallback = createTab({ text: WELCOME });
+      const fallback = createTab({ text: welcomeText(), welcome: true });
       await activateTab(fallback.id);
     }
     return;
   }
 
-  const first = createTab({ text: WELCOME });
+  const first = createTab({ text: welcomeText(), welcome: true });
   await activateTab(first.id);
   applyMode('edit');
 }
 
 boot().catch((err) => {
   console.error(err);
-  toast(`启动失败：${err && err.message ? err.message : err}`, 'error');
+  toast(tr('toast.bootFailed', { error: err && err.message ? err.message : err }), 'error');
 });

@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-    Registers mdbox as a handler for its supported file formats, or removes it.
+    Registers peek as a handler for its supported file formats, or removes it.
 
 .DESCRIPTION
     Everything is written under HKCU, so no administrator rights are needed and
     nothing outside the current user is touched.
 
-    Three ProgIDs are created - mdbox.Markdown, mdbox.Text and mdbox.Code - so
+    Three ProgIDs are created - peek.Markdown, peek.Text and peek.Code - so
     Explorer shows a sensible type name for each group instead of calling every
     file a "Markdown document". The extension list itself comes from
     src/formats.js via scripts/list-associations.js, which keeps a single source
@@ -20,7 +20,7 @@
     take effect immediately.
 
 .PARAMETER Unregister
-    Undo: remove all mdbox ProgIDs and restore the previous extension values.
+    Undo: remove all peek ProgIDs and restore the previous extension values.
 
 .PARAMETER PromptUser
     For every extension that still needs confirmation, open the Windows "open
@@ -46,7 +46,7 @@ $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $PSScriptRoot
 $ElectronExe = Join-Path $Root 'node_modules\electron\dist\electron.exe'
-$IconPath = Join-Path $Root 'assets\mdbox.ico'
+$IconPath = Join-Path $Root 'assets\peek.ico'
 $BackupFile = Join-Path $Root '.cache\file-association-backup.json'
 $ListScript = Join-Path $Root 'scripts\list-associations.js'
 
@@ -55,9 +55,9 @@ $UserChoiceBase = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\File
 
 # Type names shown by Explorer's Properties dialog and file-type lists.
 $TypeNames = @{
-    'mdbox.Markdown' = 'mdbox Markdown 文档'
-    'mdbox.Text'     = 'mdbox 文本文件'
-    'mdbox.Code'     = 'mdbox 代码与配置文件'
+    'peek.Markdown' = 'peek Markdown 文档'
+    'peek.Text'     = 'peek 文本文件'
+    'peek.Code'     = 'peek 代码与配置文件'
 }
 
 function Write-Step {
@@ -80,11 +80,11 @@ function Invoke-RegistryWrite {
 function Update-ShellAssociations {
     if ($DryRun) { return }
     try {
-        Add-Type -Namespace Mdbox -Name Shell32 -MemberDefinition @'
+        Add-Type -Namespace Peek -Name Shell32 -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("shell32.dll")]
 public static extern void SHChangeNotify(int eventId, int flags, System.IntPtr item1, System.IntPtr item2);
 '@ -ErrorAction Stop
-        [Mdbox.Shell32]::SHChangeNotify(0x08000000, 0x0000, [System.IntPtr]::Zero, [System.IntPtr]::Zero)
+        [Peek.Shell32]::SHChangeNotify(0x08000000, 0x0000, [System.IntPtr]::Zero, [System.IntPtr]::Zero)
     } catch {
         # A failed notification only means the icon may look stale until logon.
         Write-Step "（提示：图标刷新通知失败，重新登录后生效）"
@@ -146,6 +146,35 @@ function Get-UserChoiceProgId {
     return (Get-ItemProperty -Path $key -Name 'ProgId' -ErrorAction SilentlyContinue).ProgId
 }
 
+<#
+    Windows keeps two association records under FileExts\<ext>:
+
+      UserChoice        the old one, hash-protected: the key is invisible to
+                        enumeration and both Remove-Item and reg.exe answer
+                        "Access is denied", even for the key owner.
+      UserChoiceLatest  the Windows 11 22H2+ one. It holds a ProgId subkey and
+                        CAN be deleted by the owning user.
+
+    So UserChoiceLatest is cleared (letting the class registration below take
+    effect) and UserChoice is only reported, because a few system extensions
+    (.txt among them) have a legacy handler in HKLM that wins over our HKCU
+    class mapping until a UserChoice exists.
+#>
+function Clear-UserChoiceLatest {
+    param([string]$Extension)
+
+    $key = Join-Path (Get-UserChoiceKey -Extension $Extension) '..'
+    $latest = Join-Path (Join-Path $UserChoiceBase $Extension) 'UserChoiceLatest'
+    if (-not (Test-Path $latest)) { return }
+
+    try {
+        Remove-Item -Path $latest -Recurse -Force -ErrorAction Stop
+        Write-Step "已清除 $Extension 的 UserChoiceLatest"
+    } catch {
+        Write-Step "无法清除 $Extension 的 UserChoiceLatest：$($_.Exception.Message)"
+    }
+}
+
 function Test-UserChoicePointsTo {
     param([string]$Extension, [string]$ProgId)
     return (Get-UserChoiceProgId -Extension $Extension) -eq $ProgId
@@ -178,7 +207,7 @@ function Show-OpenWithDialog {
 using System;
 using System.Runtime.InteropServices;
 
-public static class MdboxOpenWith {
+public static class PeekOpenWith {
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     public static extern int SHOpenWithDialog(IntPtr hwndParent, ref OPENASINFO poainfo);
 
@@ -191,7 +220,7 @@ public static class MdboxOpenWith {
 }
 '@
 
-    if (-not ([System.Management.Automation.PSTypeName]'MdboxOpenWith').Type) {
+    if (-not ([System.Management.Automation.PSTypeName]'PeekOpenWith').Type) {
         try {
             Add-Type -TypeDefinition $signature -ErrorAction Stop
         } catch {
@@ -201,13 +230,13 @@ public static class MdboxOpenWith {
     }
 
     # OAIF_ALLOW_REGISTRATION (0x1) keeps "always use" available in the dialog.
-    $info = New-Object MdboxOpenWith+OPENASINFO
+    $info = New-Object PeekOpenWith+OPENASINFO
     $info.pcszFile = $FilePath
     $info.pcszClass = $null
     $info.oaifInFlags = 0x1
 
     try {
-        $hr = [MdboxOpenWith]::SHOpenWithDialog([System.IntPtr]::Zero, [ref]$info)
+        $hr = [PeekOpenWith]::SHOpenWithDialog([System.IntPtr]::Zero, [ref]$info)
         if ($hr -ne 0) { Write-Step "对话框返回 0x$('{0:X}' -f $hr)" }
     } catch {
         Write-Step "无法弹出对话框：$($_.Exception.Message)"
@@ -222,9 +251,9 @@ function New-SampleFile {
     $sample = Join-Path $dir ("sample" + $Extension)
 
     $body = switch -Wildcard ($ProgId) {
-        '*.Markdown' { "# mdbox`n`n用于确认文件关联的示例文档。`n" }
-        '*.Text'     { "mdbox 文本文件示例。`n" }
-        default      { "{ `"mdbox`": `"用于确认文件关联的示例`" }`n" }
+        '*.Markdown' { "# peek`n`n用于确认文件关联的示例文档。`n" }
+        '*.Text'     { "peek 文本文件示例。`n" }
+        default      { "{ `"peek`": `"用于确认文件关联的示例`" }`n" }
     }
 
     Set-Content -Path $sample -Value $body -Encoding UTF8
@@ -268,7 +297,7 @@ function Backup-CurrentState {
     Write-Step "已备份原关联到 $BackupFile"
 }
 
-function Register-Mdbox {
+function Register-Peek {
     param($Groups)
 
     if (-not (Test-Path $ElectronExe)) {
@@ -287,7 +316,7 @@ function Register-Mdbox {
         $progId = $group.progId
         $progIdKey = Join-Path $ClassesRoot $progId
         $typeName = $TypeNames[$progId]
-        if (-not $typeName) { $typeName = 'mdbox 文件' }
+        if (-not $typeName) { $typeName = 'peek 文件' }
 
         Write-Host "注册 $progId（$($group.extensions.Count) 个扩展名）"
 
@@ -316,6 +345,10 @@ function Register-Mdbox {
             }
 
             if (-not $DryRun) {
+                # The new-style record can always be removed, which is what makes
+                # the class mapping below take effect on Windows 11.
+                Clear-UserChoiceLatest -Extension $ext
+
                 $current = Get-UserChoiceProgId -Extension $ext
                 if ($current -and $current -ne $progId) {
                     # Not fatal: the user simply has to confirm once.
@@ -334,7 +367,7 @@ function Register-Mdbox {
     Update-ShellAssociations
 }
 
-function Unregister-Mdbox {
+function Unregister-Peek {
     param($Groups)
 
     $allProgIds = @($Groups | ForEach-Object { $_.progId })
@@ -392,18 +425,26 @@ function Unregister-Mdbox {
 function Get-PendingExtensions {
     param($Groups)
 
-    # An extension with no UserChoice at all is already served by the class
-    # registration written above, so it needs nothing from the user. Only an
-    # existing UserChoice pointing somewhere else overrides us.
+    # Extensions Windows resolves through a legacy system handler even when the
+    # HKCU class mapping points at us. Verified empirically: with no UserChoice
+    # and HKCU\.txt = peek.Text, ShellExecute still starts NOTEPAD because HKLM
+    # carries .txt -> txtfilelegacy plus PerceivedType=text and
+    # SystemFileAssociations\text. Only a UserChoice can override that, and
+    # UserChoice can only be created by the user.
+    $stubborn = @('.txt')
+
     $pending = @()
     foreach ($group in $Groups) {
         foreach ($ext in $group.extensions) {
             $current = Get-UserChoiceProgId -Extension $ext
-            if ($current -and $current -ne $group.progId) {
+            $blocked = $current -and $current -ne $group.progId
+            $stuck = -not $current -and ($stubborn -contains $ext)
+
+            if ($blocked -or $stuck) {
                 $pending += [pscustomobject]@{
                     extension = $ext
                     progId    = $group.progId
-                    current   = $current
+                    current   = if ($current) { $current } else { '(Windows 系统默认)' }
                 }
             }
         }
@@ -418,9 +459,9 @@ $groups = Get-FormatGroups
 Write-Host ''
 Write-Host '============================================'
 if ($Unregister) {
-    Write-Host '  撤销 mdbox 的文件关联'
+    Write-Host '  撤销 peek 的文件关联'
 } else {
-    Write-Host '  把常见文本格式关联到 mdbox'
+    Write-Host '  把常见文本格式关联到 peek'
 }
 Write-Host '============================================'
 Write-Host "  项目目录: $Root"
@@ -430,7 +471,7 @@ if ($DryRun) { Write-Host '  模式    : 仅预演，不写注册表' }
 Write-Host ''
 
 if ($Unregister) {
-    Unregister-Mdbox -Groups $groups
+    Unregister-Peek -Groups $groups
     Write-Host ''
     Write-Host '已撤销。'
     Write-Host ''
@@ -438,7 +479,7 @@ if ($Unregister) {
 }
 
 Backup-CurrentState -Groups $groups
-Register-Mdbox -Groups $groups
+Register-Peek -Groups $groups
 
 Write-Host ''
 
@@ -451,7 +492,7 @@ if ($DryRun) {
 $pending = Get-PendingExtensions -Groups $groups
 
 if ($pending.Count -eq 0) {
-    Write-Host "完成：$totalExtensions 个扩展名都已由 mdbox 打开，无需额外确认。"
+    Write-Host "完成：$totalExtensions 个扩展名都已由 peek 打开，无需额外确认。"
     Write-Host ''
     exit 0
 }
@@ -481,7 +522,7 @@ if ($PromptUser) {
     }
 } else {
     Write-Host '二选一完成确认：'
-    Write-Host '  A) 右键对应文件 → 打开方式 → 选择其他应用 → 选 mdbox → 勾选"始终使用"'
+    Write-Host '  A) 右键对应文件 → 打开方式 → 选择其他应用 → 选 peek → 勾选"始终使用"'
     Write-Host '  B) 重新运行 set-default.cmd confirm，脚本会逐个弹出该对话框'
     Write-Host ''
     Write-Host '  （也可以在 设置 → 应用 → 默认应用 → 按文件类型指定默认应用 里搜索对应扩展名）'

@@ -29,8 +29,8 @@ const os = require('node:os');
 function pickBootLogPath() {
   const candidates = [
     path.join(__dirname, '.cache', 'boot.log'),
-    process.env.APPDATA ? path.join(process.env.APPDATA, 'mdbox', 'boot.log') : null,
-    path.join(os.tmpdir(), 'mdbox-boot.log'),
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'peek', 'boot.log') : null,
+    path.join(os.tmpdir(), 'peek-boot.log'),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -92,6 +92,7 @@ const {
 const { readDocument, writeDocument } = require('./src/files');
 const { listDirectory } = require('./src/tree');
 const { loadSettings, saveSettings } = require('./src/settings');
+const { t, resolveLanguage, resolveLocale, LOCALES } = require('./src/i18n');
 const { resolveDataDir } = require('./src/data-dir');
 const { FileWatcher } = require('./src/watcher');
 const formats = require('./src/formats');
@@ -123,7 +124,7 @@ protocol.registerSchemesAsPrivileged([
 
 function setupDataDir() {
   // The single-instance lock is keyed on the userData directory, so tests get
-  // their own so that a running mdbox window cannot swallow the test instance.
+  // their own so that a running peek window cannot swallow the test instance.
   const isTest = IS_E2E || IS_SMOKE;
   const dir = resolveDataDir({
     appDir: __dirname,
@@ -131,7 +132,7 @@ function setupDataDir() {
     // only usable location there. A dev checkout keeps its data in the project.
     defaultDir: app.getPath('userData'),
     preferAppDir: !app.isPackaged,
-    envVar: isTest ? 'MDBOX_TEST_USER_DATA' : 'MDBOX_USER_DATA',
+    envVar: isTest ? 'PEEK_TEST_USER_DATA' : 'PEEK_USER_DATA',
     subdir: isTest ? 'test-userdata' : 'userdata',
     setPath: (chosen) => app.setPath('userData', chosen),
   });
@@ -143,6 +144,30 @@ bootLog(`data dir=${DATA_DIR}`);
 
 let settings = loadSettings(DATA_DIR);
 bootLog(`settings loaded theme=${settings.theme}`);
+
+/**
+ * System locale, used whenever settings.language is null.
+ *
+ * app.getLocale() is only reliable after the ready event, so it is queried on
+ * demand instead of once at startup.
+ */
+function systemLocale() {
+  try {
+    return app.getLocale() || '';
+  } catch {
+    return '';
+  }
+}
+
+/** Effective UI locale: explicit setting first, then the system locale. */
+function currentLocale() {
+  return resolveLanguage(settings.language, systemLocale());
+}
+
+/** Shorthand for translating a key into the current UI locale. */
+function tr(key, params) {
+  return t(key, currentLocale(), params);
+}
 
 process.on('uncaughtException', (err) => {
   try {
@@ -205,7 +230,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1f22' : '#ffffff',
-    title: 'mdbox',
+    title: 'peek',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -253,88 +278,136 @@ function createWindow() {
   if (IS_DEBUG) win.webContents.openDevTools({ mode: 'detach' });
 }
 
-function sendMenuAction(action) {
-  if (win && !win.isDestroyed()) win.webContents.send('menu:action', { action });
+function sendMenuAction(action, extra) {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('menu:action', extra ? { action, ...extra } : { action });
+  }
 }
 
 function buildMenu() {
+  const locale = currentLocale();
+
   const template = [
     {
-      label: '文件',
+      label: tr('menu.file'),
       submenu: [
-        { label: '新建', accelerator: 'CmdOrCtrl+N', click: () => sendMenuAction('new') },
-        { label: '打开文件…', accelerator: 'CmdOrCtrl+O', click: () => sendMenuAction('open-file') },
+        { label: tr('menu.file.new'), accelerator: 'CmdOrCtrl+N', click: () => sendMenuAction('new') },
         {
-          label: '打开文件夹…',
+          label: tr('menu.file.openFile'),
+          accelerator: 'CmdOrCtrl+O',
+          click: () => sendMenuAction('open-file'),
+        },
+        {
+          label: tr('menu.file.openFolder'),
           accelerator: 'CmdOrCtrl+Shift+O',
           click: () => sendMenuAction('open-folder'),
         },
         { type: 'separator' },
-        { label: '保存', accelerator: 'CmdOrCtrl+S', click: () => sendMenuAction('save') },
-        { label: '另存为…', accelerator: 'CmdOrCtrl+Shift+S', click: () => sendMenuAction('save-as') },
+        { label: tr('menu.file.save'), accelerator: 'CmdOrCtrl+S', click: () => sendMenuAction('save') },
+        {
+          label: tr('menu.file.saveAs'),
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => sendMenuAction('save-as'),
+        },
         { type: 'separator' },
-        { label: '关闭标签页', accelerator: 'CmdOrCtrl+W', click: () => sendMenuAction('close-tab') },
+        {
+          label: tr('menu.file.closeTab'),
+          accelerator: 'CmdOrCtrl+W',
+          click: () => sendMenuAction('close-tab'),
+        },
         { type: 'separator' },
-        { role: 'quit', label: '退出' },
+        { role: 'quit', label: tr('menu.file.quit') },
       ],
     },
     {
-      label: '编辑',
+      label: tr('menu.edit'),
       submenu: [
         // Undo/redo are routed to CodeMirror instead of the webContents roles:
         // the built-in undo stack does not know about the editor's history.
-        { label: '撤销', click: () => sendMenuAction('undo') },
-        { label: '重做', click: () => sendMenuAction('redo') },
+        { label: tr('menu.edit.undo'), click: () => sendMenuAction('undo') },
+        { label: tr('menu.edit.redo'), click: () => sendMenuAction('redo') },
         { type: 'separator' },
-        { role: 'cut', label: '剪切' },
-        { role: 'copy', label: '复制' },
-        { role: 'paste', label: '粘贴' },
-        { role: 'selectAll', label: '全选' },
+        { role: 'cut', label: tr('menu.edit.cut') },
+        { role: 'copy', label: tr('menu.edit.copy') },
+        { role: 'paste', label: tr('menu.edit.paste') },
+        { role: 'selectAll', label: tr('menu.edit.selectAll') },
         { type: 'separator' },
-        { label: '查找', accelerator: 'CmdOrCtrl+F', click: () => sendMenuAction('find') },
+        { label: tr('menu.edit.find'), accelerator: 'CmdOrCtrl+F', click: () => sendMenuAction('find') },
       ],
     },
     {
-      label: '视图',
+      label: tr('menu.view'),
       submenu: [
         {
-          label: '阅读模式 / 编辑模式',
+          label: tr('menu.view.toggleMode'),
           accelerator: 'CmdOrCtrl+E',
           click: () => sendMenuAction('toggle-mode'),
         },
         {
-          label: '切换侧栏',
+          label: tr('menu.view.toggleSidebar'),
           accelerator: 'CmdOrCtrl+B',
           click: () => sendMenuAction('toggle-sidebar'),
         },
         {
-          label: '隐藏预览栏（仅编辑模式）',
+          label: tr('menu.view.togglePreview'),
           accelerator: 'CmdOrCtrl+Shift+E',
           click: () => sendMenuAction('toggle-preview'),
         },
         {
-          label: '切换主题',
+          label: tr('menu.view.toggleTheme'),
           accelerator: 'CmdOrCtrl+Shift+T',
           click: () => sendMenuAction('toggle-theme'),
         },
         { type: 'separator' },
-        { role: 'reload', label: '重新载入' },
-        { role: 'toggleDevTools', label: '开发者工具' },
+        // Radio items keep the native menu and the renderer's right-click menu
+        // telling the same story about which language is active.
+        {
+          label: tr('menu.view.language'),
+          submenu: [
+            {
+              label: tr('language.system'),
+              type: 'radio',
+              checked: settings.language == null,
+              click: () => sendMenuAction('set-language', { locale: null }),
+            },
+            {
+              label: tr('language.zh-CN'),
+              type: 'radio',
+              checked: settings.language === 'zh-CN',
+              click: () => sendMenuAction('set-language', { locale: 'zh-CN' }),
+            },
+            {
+              label: tr('language.en'),
+              type: 'radio',
+              checked: settings.language === 'en',
+              click: () => sendMenuAction('set-language', { locale: 'en' }),
+            },
+          ],
+        },
         { type: 'separator' },
-        { role: 'resetZoom', label: '实际大小' },
-        { role: 'zoomIn', label: '放大' },
-        { role: 'zoomOut', label: '缩小' },
+        { role: 'reload', label: tr('menu.view.reload') },
+        { role: 'toggleDevTools', label: tr('menu.view.devTools') },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: '全屏' },
+        { role: 'resetZoom', label: tr('menu.view.actualSize') },
+        { role: 'zoomIn', label: tr('menu.view.zoomIn') },
+        { role: 'zoomOut', label: tr('menu.view.zoomOut') },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: tr('menu.view.fullscreen') },
       ],
     },
     {
-      label: '帮助',
-      submenu: [{ label: '关于 mdbox', click: () => sendMenuAction('about') }],
+      label: tr('menu.help'),
+      submenu: [{ label: tr('menu.help.about'), click: () => sendMenuAction('about') }],
     },
   ];
 
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  // Rebuilding while the app is shutting down is pointless and can throw.
+  try {
+    Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+    bootLog(`menu built locale=${locale}`);
+  } catch (err) {
+    bootLog(`menu build failed: ${err && err.message}`);
+  }
 }
 
 function registerImageProtocol() {
@@ -360,7 +433,7 @@ function registerImageProtocol() {
 
 function assertPath(value) {
   if (typeof value !== 'string' || !value) {
-    const err = new Error('路径无效');
+    const err = new Error(tr('error.invalidPath'));
     err.code = 'EBADPATH';
     throw err;
   }
@@ -383,9 +456,19 @@ function registerIpc() {
       } catch (err) {
         bootLog(`settings save failed: ${err && err.message}`);
       }
+      // Menu labels and dialog titles are baked in at build time, so a language
+      // change has to rebuild the menu or the window keeps the old language.
+      if (Object.prototype.hasOwnProperty.call(patch, 'language')) buildMenu();
     }
     return settings;
   });
+
+  ipcMain.handle('app:locale', () => ({
+    locale: currentLocale(),
+    system: systemLocale(),
+    languages: LOCALES,
+    pinned: settings.language == null ? null : resolveLocale(settings.language),
+  }));
 
   ipcMain.handle('dialog:open-file', async () => {
     // Grouped so the common case (a document) is one click away while code and
@@ -395,14 +478,17 @@ function registerIpc() {
     const code = formats.FORMATS.filter((f) => f.kind === formats.KIND_CODE).map((f) => f.ext.slice(1));
 
     const result = await dialog.showOpenDialog(win, {
-      title: '打开文件',
+      title: tr('dialog.openFile.title'),
       properties: ['openFile'],
       filters: [
-        { name: 'Markdown', extensions: markdown },
-        { name: '文本', extensions: text },
-        { name: '代码与配置', extensions: code },
-        { name: '所有支持的文件', extensions: formats.supportedExtensions().map((ext) => ext.slice(1)) },
-        { name: '所有文件', extensions: ['*'] },
+        { name: tr('dialog.filter.markdown'), extensions: markdown },
+        { name: tr('dialog.filter.text'), extensions: text },
+        { name: tr('dialog.filter.code'), extensions: code },
+        {
+          name: tr('dialog.filter.supported'),
+          extensions: formats.supportedExtensions().map((ext) => ext.slice(1)),
+        },
+        { name: tr('dialog.filter.all'), extensions: ['*'] },
       ],
     });
     if (result.canceled || !result.filePaths.length) return null;
@@ -411,7 +497,7 @@ function registerIpc() {
 
   ipcMain.handle('dialog:open-folder', async () => {
     const result = await dialog.showOpenDialog(win, {
-      title: '打开文件夹',
+      title: tr('dialog.openFolder.title'),
       properties: ['openDirectory'],
     });
     if (result.canceled || !result.filePaths.length) return null;
@@ -421,9 +507,9 @@ function registerIpc() {
   ipcMain.handle('dialog:save-file', async (_event, payload) => {
     const defaultPath = payload && payload.defaultPath ? payload.defaultPath : 'untitled.md';
     const result = await dialog.showSaveDialog(win, {
-      title: '另存为',
+      title: tr('dialog.saveFile.title'),
       defaultPath,
-      filters: [{ name: 'Markdown', extensions: ['md'] }],
+      filters: [{ name: tr('dialog.filter.markdown'), extensions: ['md'] }],
     });
     if (result.canceled || !result.filePath) return null;
     return { path: result.filePath };
@@ -437,7 +523,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('file:write', (_event, payload) => {
-    if (!payload || typeof payload !== 'object') throw new Error('参数无效');
+    if (!payload || typeof payload !== 'object') throw new Error(tr('error.invalidParams'));
     const result = writeDocument(assertPath(payload.path), String(payload.text ?? ''), {
       encoding: payload.encoding,
       hasBom: payload.hasBom,
@@ -463,7 +549,7 @@ function registerIpc() {
     try {
       return { entries: listDirectory(assertPath(dirPath)) };
     } catch (err) {
-      return { entries: [], error: err && err.message ? err.message : '读取目录失败' };
+      return { entries: [], error: err && err.message ? err.message : tr('error.readDirFailed') };
     }
   });
 
@@ -565,7 +651,7 @@ if (!gotLock) {
             const snapshot = () => {
               const preview = document.getElementById('preview');
               return {
-                bridge: Boolean(window.mdbox && window.mdbox.version),
+                bridge: Boolean(window.peek && window.peek.version),
                 tabs: document.querySelectorAll('#tabbar .tab').length,
                 headings: preview ? preview.querySelectorAll('h1, h2, h3').length : 0,
                 tables: preview ? preview.querySelectorAll('table').length : 0,
@@ -599,7 +685,7 @@ if (!gotLock) {
       // the only test that proves the renderer -> IPC -> filesystem chain works
       // in the actual app rather than in a jsdom stand-in.
       win.webContents.once('did-finish-load', async () => {
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mdbox-e2e-'));
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'peek-e2e-'));
         const target = path.join(tmpDir, 'sample.md');
         try {
           const report = await win.webContents.executeJavaScript(`(async () => {
@@ -608,40 +694,50 @@ if (!gotLock) {
             const checks = [];
             const check = (label, ok) => checks.push({ label, ok: Boolean(ok) });
 
-            const written = await window.mdbox.writeFile({
+            const written = await window.peek.writeFile({
               path: target, text: '# 标题\\n\\n正文 **粗体**', encoding: 'utf-8', newline: 'lf',
             });
             check('writeFile 返回 utf-8', written && written.encoding === 'utf-8');
 
-            const read = await window.mdbox.readFile(target);
+            const read = await window.peek.readFile(target);
             check('readFile 读回正文', read && read.text.includes('正文'));
             check('readFile 记录换行风格', read && read.newline === 'lf');
 
-            const stat = await window.mdbox.statFile(target);
+            const stat = await window.peek.statFile(target);
             check('statFile 文件存在', stat.exists === true && stat.size > 0);
 
-            const missing = await window.mdbox.statFile(target + '.nope');
+            const missing = await window.peek.statFile(target + '.nope');
             check('statFile 不存在时不抛错', missing.exists === false);
 
-            const listing = await window.mdbox.listDir(dir);
+            const listing = await window.peek.listDir(dir);
             check('listDir 找到文件', listing.entries.some((e) => e.name === 'sample.md'));
 
-            const meta = await window.mdbox.pathMeta(target);
+            const meta = await window.peek.pathMeta(target);
             check('pathMeta 解析文件名', meta.base === 'sample.md');
             check('pathMeta 解析目录', meta.dir === dir);
 
-            const before = await window.mdbox.getSettings();
+            const before = await window.peek.getSettings();
             const probe = before.theme === 'dark' ? 'light' : 'dark';
-            const after = await window.mdbox.setSettings({ theme: probe });
+            const after = await window.peek.setSettings({ theme: probe });
             check('setSettings 生效', after.theme === probe);
-            await window.mdbox.setSettings({ theme: before.theme });
+            await window.peek.setSettings({ theme: before.theme });
 
-            const startup = await window.mdbox.getStartupFile();
+            // Language goes through the same settings channel; the round trip
+            // proves the value survives and that main can report its locale.
+            const localeInfo = await window.peek.getLocale();
+            check('getLocale 返回受支持的语言', ['zh-CN', 'en'].includes(localeInfo.locale));
+            const langBefore = (await window.peek.getSettings()).language;
+            const langAfter = (await window.peek.setSettings({ language: 'en' })).language;
+            check('语言设置可以持久化', langAfter === 'en');
+            const restored = (await window.peek.setSettings({ language: langBefore }));
+            check('语言设置可以还原', restored.language === langBefore);
+
+            const startup = await window.peek.getStartupFile();
             check('e2e 模式没有启动文件', startup === null);
 
-            await window.mdbox.writeClipboard('mdbox 剪贴板');
-            const clip = await window.mdbox.readClipboard();
-            check('剪贴板写入后能读回', clip === 'mdbox 剪贴板');
+            await window.peek.writeClipboard('peek 剪贴板');
+            const clip = await window.peek.readClipboard();
+            check('剪贴板写入后能读回', clip === 'peek 剪贴板');
 
             const mode = document.getElementById('app').dataset.mode;
             check('无文件启动时是编辑模式', mode === 'edit');

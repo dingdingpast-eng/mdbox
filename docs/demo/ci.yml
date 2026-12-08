@@ -1,4 +1,4 @@
-﻿name: mdbox
+﻿name: peek
 on:
   push:
     branches: [main]

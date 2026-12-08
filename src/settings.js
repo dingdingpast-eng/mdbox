@@ -11,6 +11,8 @@ const path = require('node:path');
 
 const DEFAULTS = {
   theme: 'system',
+  // null means "follow the system locale"; 'zh-CN' and 'en' pin it.
+  language: null,
   sidebarWidth: 260,
   sidebarVisible: true,
   previewVisible: true,

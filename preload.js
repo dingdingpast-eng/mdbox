@@ -56,12 +56,17 @@ function forwardDroppedFiles(callback) {
   };
 }
 
-contextBridge.exposeInMainWorld('mdbox', {
+contextBridge.exposeInMainWorld('peek', {
   version: '0.1.0',
 
   // settings
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
+
+  // locale
+  // The renderer cannot call app.getLocale(), so the resolved system locale is
+  // fetched from the main process once at boot.
+  getLocale: () => ipcRenderer.invoke('app:locale'),
 
   // dialogs
   openFileDialog: () => ipcRenderer.invoke('dialog:open-file'),

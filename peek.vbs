@@ -1,5 +1,5 @@
 ' ===========================================================
-'  mdbox silent launcher
+'  peek silent launcher
 '
 '  Double-click it. No console window appears at all.
 '
@@ -90,7 +90,7 @@ Else
 End If
 
 If code <> 0 Then
-  Report "mdbox failed to start (exit code " & code & ")." & vbCrLf & vbCrLf & _
+  Report "peek failed to start (exit code " & code & ")." & vbCrLf & vbCrLf & _
          "Startup trace:" & vbCrLf & _
          root & "\.cache\boot.log" & vbCrLf & vbCrLf & _
          "For the raw error run this in the project folder:" & vbCrLf & _
@@ -111,6 +111,6 @@ Sub Report(text)
   If InStr(LCase(WScript.FullName), "cscript") > 0 Then
     WScript.Echo text
   Else
-    MsgBox text, 16, "mdbox"
+    MsgBox text, 16, "peek"
   End If
 End Sub

@@ -1,6 +1,6 @@
 {
-  "name": "mdbox",
-  "version": "0.1.0",
+  "name": "peek",
+  "version": "0.2.0",
   "private": true,
   "description": "Local Markdown and text file reader/editor for Windows, built on Electron + CodeMirror 6 + markdown-it",
   "keywords": [
@@ -16,12 +16,12 @@
   "author": "涂岳俊 <dingdingpast@outlook.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dingdingpast-eng/mdbox.git"
+    "url": "git+https://github.com/dingdingpast-eng/peek.git"
   },
   "bugs": {
-    "url": "https://github.com/dingdingpast-eng/mdbox/issues"
+    "url": "https://github.com/dingdingpast-eng/peek/issues"
   },
-  "homepage": "https://github.com/dingdingpast-eng/mdbox#readme",
+  "homepage": "https://github.com/dingdingpast-eng/peek#readme",
   "main": "main.js",
   "engines": {
     "node": ">=20"
@@ -33,8 +33,9 @@
     "prestart": "node scripts/build-renderer.js",
     "pretest": "node scripts/build-renderer.js",
     "start": "electron .",
-    "test": "node test/no-chinese-comments.js && node test/encoding.js && node test/formats.js && node test/files.js && node test/markdown.js && node test/renderer.js && node test/menu-model.js && node test/wiring.js && node test/e2e.js",
+    "test": "node test/no-chinese-comments.js && node test/i18n.js && node test/encoding.js && node test/formats.js && node test/files.js && node test/markdown.js && node test/renderer.js && node test/menu-model.js && node test/wiring.js && node test/e2e.js",
     "test:rules": "node test/no-chinese-comments.js",
+    "test:i18n": "node test/i18n.js",
     "test:encoding": "node test/encoding.js",
     "test:formats": "node test/formats.js",
     "test:e2e": "node test/e2e.js",

@@ -2,7 +2,7 @@
  * Markdown rendering pipeline.
  *
  * Order is deliberate: markdown-it renders, DOMPurify strips anything dangerous,
- * and only then are image sources rewritten to mdimg:// URLs. Sanitizing after
+ * and only then are image sources rewritten to peekimg:// URLs. Sanitizing after
  * the rewrite would make DOMPurify judge the custom scheme, and doing it before
  * keeps relative paths in their original form for the resolver.
  */
@@ -35,6 +35,35 @@ import dockerfile from 'highlight.js/lib/languages/dockerfile';
 import lua from 'highlight.js/lib/languages/lua';
 import php from 'highlight.js/lib/languages/php';
 import ruby from 'highlight.js/lib/languages/ruby';
+import kotlin from 'highlight.js/lib/languages/kotlin';
+import swift from 'highlight.js/lib/languages/swift';
+import dart from 'highlight.js/lib/languages/dart';
+import scala from 'highlight.js/lib/languages/scala';
+import groovy from 'highlight.js/lib/languages/groovy';
+import clojure from 'highlight.js/lib/languages/clojure';
+import elixir from 'highlight.js/lib/languages/elixir';
+import erlang from 'highlight.js/lib/languages/erlang';
+import haskell from 'highlight.js/lib/languages/haskell';
+import ocaml from 'highlight.js/lib/languages/ocaml';
+import fsharp from 'highlight.js/lib/languages/fsharp';
+import r from 'highlight.js/lib/languages/r';
+import julia from 'highlight.js/lib/languages/julia';
+import nim from 'highlight.js/lib/languages/nim';
+import vbnet from 'highlight.js/lib/languages/vbnet';
+import vbscript from 'highlight.js/lib/languages/vbscript';
+import delphi from 'highlight.js/lib/languages/delphi';
+import fortran from 'highlight.js/lib/languages/fortran';
+import x86asm from 'highlight.js/lib/languages/x86asm';
+import verilog from 'highlight.js/lib/languages/verilog';
+import graphql from 'highlight.js/lib/languages/graphql';
+import protobuf from 'highlight.js/lib/languages/protobuf';
+import perl from 'highlight.js/lib/languages/perl';
+import tcl from 'highlight.js/lib/languages/tcl';
+import dos from 'highlight.js/lib/languages/dos';
+import makefile from 'highlight.js/lib/languages/makefile';
+import cmake from 'highlight.js/lib/languages/cmake';
+import nginx from 'highlight.js/lib/languages/nginx';
+import latex from 'highlight.js/lib/languages/latex';
 
 import { imageUrl } from './paths.js';
 
@@ -62,6 +91,35 @@ const LANGUAGES = {
   lua,
   php,
   ruby,
+  kotlin,
+  swift,
+  dart,
+  scala,
+  groovy,
+  clojure,
+  elixir,
+  erlang,
+  haskell,
+  ocaml,
+  fsharp,
+  r,
+  julia,
+  nim,
+  vbnet,
+  vbscript,
+  delphi,
+  fortran,
+  x86asm,
+  verilog,
+  graphql,
+  protobuf,
+  perl,
+  tcl,
+  dos,
+  makefile,
+  cmake,
+  nginx,
+  latex,
 };
 
 for (const [name, definition] of Object.entries(LANGUAGES)) {
@@ -95,12 +153,12 @@ const ALIASES = {
 };
 
 const PURIFY_CONFIG = {
-  // Mirrors DOMPurify's default allowlist with mdimg:/file: added and Windows
+  // Mirrors DOMPurify's default allowlist with peekimg:/file: added and Windows
   // drive paths accepted. The hyphen inside the character class MUST be escaped:
   // written as ".-:" it becomes a range 0x2E-0x3A, which silently swallows "/"
   // and makes every relative image in a subdirectory (images/foo.png) fail.
   ALLOWED_URI_REGEXP:
-    /^(?:(?:https?|mailto|tel|ftp|file|mdimg|data):|[a-zA-Z]:[\\/]|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+    /^(?:(?:https?|mailto|tel|ftp|file|peekimg|data):|[a-zA-Z]:[\\/]|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
   ADD_ATTR: ['target', 'rel'],
 };
 

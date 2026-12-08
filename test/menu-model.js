@@ -3,6 +3,10 @@
 // Right-click menu model. The menu is the only way to reach any function in
 // reading mode, so its contents are worth pinning down: a missing item means a
 // feature the user simply cannot get to.
+//
+// Labels are asserted through the dictionary rather than as literals: the model
+// is now locale-aware, so a hardcoded Chinese label would only prove that the
+// zh-CN table is wired up.
 
 const fs = require('node:fs');
 const os = require('node:os');
@@ -10,7 +14,9 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
-const outfile = path.join(os.tmpdir(), `mdbox-menu-test-${process.pid}.cjs`);
+const outfile = path.join(os.tmpdir(), `peek-menu-test-${process.pid}.cjs`);
+
+const { t, LOCALES, languageLabel, nextLanguageSetting } = require(path.join(root, 'src', 'i18n.js'));
 
 let failures = 0;
 
@@ -40,11 +46,13 @@ try {
   const model = require(outfile);
   const { buildContextMenu, clampFontSize, themeLabel, FONT_MIN, FONT_MAX, FONT_DEFAULT } = model;
 
+  const menu = (ctx) => buildContextMenu(ctx);
+
   /* ---------------------------------------------------------------- */
   /* 1. Reading mode                                                  */
   /* ---------------------------------------------------------------- */
 
-  const preview = buildContextMenu({
+  const preview = menu({
     mode: 'preview',
     hasFile: true,
     dirty: false,
@@ -61,18 +69,19 @@ try {
   check('阅读模式不提供剪切/粘贴', !has(preview, 'cut') && !has(preview, 'paste'));
   check('阅读模式提供打开文件/文件夹', has(preview, 'open-file') && has(preview, 'open-folder'));
   check('阅读模式提供字号与主题', has(preview, 'font-inc') && has(preview, 'theme-cycle'));
+  check('阅读模式提供语言切换', has(preview, 'language'));
   check('阅读模式提供关闭窗口', has(preview, 'close-window'));
   check('阅读模式提供关于', has(preview, 'about'));
 
   // Without a file on disk there is nothing to reload.
-  const previewUntitled = buildContextMenu({ mode: 'preview', hasFile: false });
+  const previewUntitled = menu({ mode: 'preview', hasFile: false });
   check('无文件时不提供「重新载入」', !has(previewUntitled, 'reload'));
 
   /* ---------------------------------------------------------------- */
   /* 2. Edit mode                                                     */
   /* ---------------------------------------------------------------- */
 
-  const edit = buildContextMenu({
+  const edit = menu({
     mode: 'edit',
     hasFile: true,
     dirty: false,
@@ -87,15 +96,16 @@ try {
   check('编辑模式提供剪切/复制/粘贴/全选', ['cut', 'copy', 'paste', 'select-all'].every((id) => has(edit, id)));
   check('编辑模式不提供「复制全文」', !has(edit, 'copy-all'));
   check('多标签时提供关闭标签页', has(edit, 'close-tab'));
+  check('编辑模式提供语言切换', has(edit, 'language'));
 
-  const editSingle = buildContextMenu({ mode: 'edit', hasFile: true, tabCount: 1 });
+  const editSingle = menu({ mode: 'edit', hasFile: true, tabCount: 1 });
   check('单标签时不提供关闭标签页', !has(editSingle, 'close-tab'));
 
-  const editDirty = buildContextMenu({ mode: 'edit', hasFile: true, dirty: true });
+  const editDirty = menu({ mode: 'edit', hasFile: true, dirty: true });
   const saveItem = editDirty.find((item) => item.id === 'save');
   check('有未保存修改时保存项会提示', Boolean(saveItem) && saveItem.label.includes('未保存'));
 
-  const editUntitled = buildContextMenu({ mode: 'edit', hasFile: false });
+  const editUntitled = menu({ mode: 'edit', hasFile: false });
   check('无文件时不提供保存', !has(editUntitled, 'save'));
 
   /* ---------------------------------------------------------------- */
@@ -118,9 +128,9 @@ try {
   /* 4. Font size bounds                                              */
   /* ---------------------------------------------------------------- */
 
-  check('字号下界时「缩小」被禁用', buildContextMenu({ fontSize: FONT_MIN }).find((i) => i.id === 'font-dec').disabled === true);
-  check('字号上界时「放大」被禁用', buildContextMenu({ fontSize: FONT_MAX }).find((i) => i.id === 'font-inc').disabled === true);
-  check('中间字号时两端都可用', buildContextMenu({ fontSize: 16 }).filter((i) => i.id === 'font-inc' || i.id === 'font-dec').every((i) => !i.disabled));
+  check('字号下界时「缩小」被禁用', menu({ fontSize: FONT_MIN }).find((i) => i.id === 'font-dec').disabled === true);
+  check('字号上界时「放大」被禁用', menu({ fontSize: FONT_MAX }).find((i) => i.id === 'font-inc').disabled === true);
+  check('中间字号时两端都可用', menu({ fontSize: 16 }).filter((i) => i.id === 'font-inc' || i.id === 'font-dec').every((i) => !i.disabled));
 
   check('clampFontSize 夹住下界', clampFontSize(1) === FONT_MIN);
   check('clampFontSize 夹住上界', clampFontSize(999) === FONT_MAX);
@@ -128,19 +138,74 @@ try {
   check('clampFontSize 取整', clampFontSize(15.7) === 16);
 
   /* ---------------------------------------------------------------- */
-  /* 5. Theme label                                                   */
+  /* 5. Locale awareness                                              */
   /* ---------------------------------------------------------------- */
 
-  check('主题标签：跟随系统', themeLabel('system') === '跟随系统');
-  check('主题标签：浅色', themeLabel('light') === '浅色');
-  check('主题标签：深色', themeLabel('dark') === '深色');
-  check('未知主题回退到跟随系统', themeLabel('nonsense') === '跟随系统');
+  for (const locale of LOCALES) {
+    const items = menu({ mode: 'edit', hasFile: true, dirty: true, theme: 'dark', locale });
 
-  const themed = buildContextMenu({ theme: 'dark' }).find((item) => item.id === 'theme-cycle');
-  check('主题菜单项带上当前主题名', themed.label.includes('深色'));
+    const labelled = items.filter((item) => item.type !== 'separator');
+    check(`${locale}：每个菜单项都有非空文案`, labelled.every((item) => typeof item.label === 'string' && item.label.trim() !== ''));
+    check(
+      `${locale}：文案里没有残留的键名`,
+      labelled.every((item) => !/^[a-z]+(\.[a-zA-Z0-9-]+)+$/.test(item.label)),
+    );
+    check(
+      `${locale}：文案里没有未替换的占位符`,
+      labelled.every((item) => !/\{\w+\}/.test(item.label)),
+    );
+
+    const byId = (id) => labelled.find((item) => item.id === id);
+    check(`${locale}：打开文件项文案`, byId('open-file').label === t('menu.context.openFile', locale));
+    check(`${locale}：主题项带上主题名`, byId('theme-cycle').label === t('menu.context.theme', locale, { theme: themeLabel('dark', locale) }));
+    check(`${locale}：语言项带上语言名`, byId('language').label === t('menu.context.language', locale, { language: languageLabel(null, locale) }));
+  }
+
+  const zhItems = menu({ mode: 'edit', hasFile: true, locale: 'zh-CN' });
+  const enItems = menu({ mode: 'edit', hasFile: true, locale: 'en' });
+  const sameShape = ids(zhItems).join(',') === ids(enItems).join(',');
+  check('两种语言的菜单项结构一致', sameShape);
+
+  const zhLabels = zhItems.filter((item) => item.label).map((item) => item.label);
+  const enLabels = enItems.filter((item) => item.label).map((item) => item.label);
+  check('两种语言的文案确实不同', zhLabels.join('|') !== enLabels.join('|'));
+  check('英文菜单里没有中文字符', !/[\u4e00-\u9fff]/.test(enLabels.join('|')));
+
+  // Unknown locale must degrade to the default dictionary, not to raw keys.
+  const junkItems = menu({ mode: 'edit', hasFile: true, locale: 'klingon' });
+  check(
+    '未知语言回退到默认文案',
+    junkItems.find((item) => item.id === 'open-file').label === t('menu.context.openFile', 'zh-CN'),
+  );
 
   /* ---------------------------------------------------------------- */
-  /* 6. Shortcut hints                                                */
+  /* 6. Language item cycles                                          */
+  /* ---------------------------------------------------------------- */
+
+  const labelFor = (language) =>
+    menu({ language, locale: 'en' }).find((item) => item.id === 'language').label;
+
+  check('语言项显示「跟随系统」', labelFor(null) === t('menu.context.language', 'en', { language: t('language.system', 'en') }));
+  check('语言项显示「中文」', labelFor('zh-CN').includes(t('language.zh-CN', 'en')));
+  check('语言项显示 English', labelFor('en').includes('English'));
+
+  const cycle = [null];
+  for (let i = 0; i < 3; i += 1) cycle.push(nextLanguageSetting(cycle[cycle.length - 1]));
+  check('语言循环顺序为 跟随系统 → 中文 → 英文 → 跟随系统', JSON.stringify(cycle) === JSON.stringify([null, 'zh-CN', 'en', null]));
+
+  /* ---------------------------------------------------------------- */
+  /* 7. Theme label                                                   */
+  /* ---------------------------------------------------------------- */
+
+  for (const locale of LOCALES) {
+    check(`${locale}：主题标签：跟随系统`, themeLabel('system', locale) === t('theme.system', locale));
+    check(`${locale}：主题标签：浅色`, themeLabel('light', locale) === t('theme.light', locale));
+    check(`${locale}：主题标签：深色`, themeLabel('dark', locale) === t('theme.dark', locale));
+    check(`${locale}：未知主题回退到跟随系统`, themeLabel('nonsense', locale) === t('theme.system', locale));
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 8. Shortcut hints                                                */
   /* ---------------------------------------------------------------- */
 
   const shortcutIds = allMenus.flat().filter((item) => item.shortcut).map((item) => item.id);

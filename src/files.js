@@ -194,7 +194,7 @@ function writeDocument(filePath, text, options = {}) {
   const dir = path.dirname(target);
   const tmp = path.join(
     dir,
-    `.${path.basename(target)}.mdbox-${process.pid}-${crypto.randomBytes(4).toString('hex')}.tmp`,
+    `.${path.basename(target)}.peek-${process.pid}-${crypto.randomBytes(4).toString('hex')}.tmp`,
   );
 
   const fd = fs.openSync(tmp, 'w');

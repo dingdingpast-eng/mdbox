@@ -44,7 +44,7 @@ body:
     attributes:
       label: 怎么启动的
       options:
-        - 双击 mdbox.vbs
+        - 双击 peek.vbs
         - start.cmd
         - start.cmd debug
         - 双击关联的文件（文件关联）
@@ -58,7 +58,7 @@ body:
     attributes:
       label: 版本信息
       description: 应用版本、Node 版本、Windows 版本
-      placeholder: mdbox 0.1.0 / Node 24.1.0 / Windows 11 24H2
+      placeholder: peek 0.1.0 / Node 24.1.0 / Windows 11 24H2
     validations:
       required: true
 

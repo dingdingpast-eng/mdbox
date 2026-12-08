@@ -52,15 +52,18 @@ for (const [name, kind] of KIND_CASES) {
 check('扩展名大小写不敏感', formats.formatFor('NOTE.MD').kind === 'markdown');
 check('接受 Windows 反斜杠路径', formats.formatFor('C:\\docs\\a.json').kind === 'code');
 check('接受正斜杠路径', formats.formatFor('C:/docs/a.json').kind === 'code');
-check('无扩展名文件不支持', formats.formatFor('Makefile') === null);
+check('无扩展名的未知文件不支持', formats.formatFor('somebinary') === null);
 check('点开头的文件不被当成扩展名', formats.extensionOf('.gitignore') === '');
 check('空字符串不支持', formats.formatFor('') === null);
 check('非字符串输入不支持', formats.formatFor(null) === null && formats.formatFor(42) === null);
 
 // Dotfiles have no extension, so they are matched by whole name instead.
 check('.env 按整文件名匹配', formats.formatFor('.env') !== null);
-check('Dockerfile 按整文件名匹配', formats.formatFor('Dockerfile') !== null);
 check('.gitignore 可查看', formats.formatFor('.gitignore') !== null);
+check('Dockerfile 按整文件名匹配', formats.formatFor('Dockerfile') !== null);
+check('Makefile 按整文件名匹配', formats.formatFor('Makefile') !== null);
+check('CMakeLists.txt 优先于 .txt 扩展名', formats.formatFor('CMakeLists.txt').label === 'CMake');
+check('README 无扩展名也可识别', formats.formatFor('README') !== null);
 check('.env 不会被绑定为默认程序', formats.formatFor('.env').associate === false);
 
 /* ------------------------------------------------------------------ */
@@ -119,8 +122,8 @@ check('关联分组非空', groups.length > 0);
 const groupKinds = groups.map((group) => group.kind);
 check('每个 kind 一个 ProgID', new Set(groupKinds).size === groups.length);
 check(
-  'ProgID 命名是 mdbox.<Kind>',
-  groups.every((group) => /^mdbox\.[A-Z][a-z]+$/.test(group.progId)),
+  'ProgID 命名是 peek.<Kind>',
+  groups.every((group) => /^peek\.[A-Z][a-z]+$/.test(group.progId)),
 );
 check(
   '分组内的扩展名 kind 与分组一致',

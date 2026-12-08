@@ -1,6 +1,6 @@
 @echo off
 rem ===========================================================
-rem  mdbox launcher  (ASCII only - see note below)
+rem  peek launcher  (ASCII only - see note below)
 rem
 rem  NOTE: cmd.exe reads .cmd as ANSI/GBK on Chinese Windows.
 rem  This file is deliberately pure ASCII so it cannot be
@@ -23,12 +23,12 @@ set "ELECTRON_ENABLE_LOGGING=1"
 set "EXE=node_modules\electron\dist\electron.exe"
 
 echo. > "%LOG%"
-echo ==== mdbox launcher %DATE% %TIME% ==== >> "%LOG%"
+echo ==== peek launcher %DATE% %TIME% ==== >> "%LOG%"
 echo cwd : %CD% >> "%LOG%"
 echo args: %* >> "%LOG%"
 
 echo ============================================================
-echo   mdbox  launcher
+echo   peek  launcher
 echo ============================================================
 echo   log: %LOG%
 echo.
@@ -91,8 +91,8 @@ if /i "%~1"=="debug" goto :run_debug
 
 rem default: hand off to the VBS launcher, console closes immediately
 echo [5/5] starting (no console window)...
-if exist "mdbox.vbs" (
-  start "" wscript.exe "%~dp0mdbox.vbs"
+if exist "peek.vbs" (
+  start "" wscript.exe "%~dp0peek.vbs"
   exit /b 0
 )
 goto :run_normal
@@ -138,7 +138,7 @@ goto :failed
 
 :clean_exit
 echo.
-echo mdbox closed.
+echo peek closed.
 echo Full log: %LOG%
 timeout /t 2 >nul
 goto :end

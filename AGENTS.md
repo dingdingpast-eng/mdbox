@@ -44,7 +44,7 @@ Han characters. It runs as part of `pnpm test`.
 ## Architecture rules
 
 - The renderer never touches the filesystem. Every file operation goes through
-  `window.mdbox` (see `preload.js`) and is implemented in `main.js` or `src/`.
+  `window.peek` (see `preload.js`) and is implemented in `main.js` or `src/`.
 - `nodeIntegration` stays off, `contextIsolation` and `sandbox` stay on.
 - Rendered markdown is always sanitized with DOMPurify before it reaches the DOM.
 - `src/` modules must not require `electron`; they are unit-tested under plain node.

@@ -17,7 +17,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
-const outfile = path.join(os.tmpdir(), `mdbox-md-test-${process.pid}.cjs`);
+const outfile = path.join(os.tmpdir(), `peek-md-test-${process.pid}.cjs`);
 
 let failures = 0;
 
@@ -74,7 +74,7 @@ try {
 const { createMarkdown, renderCodeBlock, renderPlainText, highlight, escapeHtml, ALIASES, PURIFY_CONFIG } = markdown;
 
 const DOC_PATH = 'C:\\docs\\a.md';
-const STUB_URL = 'mdimg://local/STUBKEY';
+const STUB_URL = 'peekimg://local/STUBKEY';
 
 /** Image resolver stub: records what it was asked and only resolves relative paths. */
 const calls = [];

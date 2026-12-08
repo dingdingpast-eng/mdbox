@@ -5,7 +5,7 @@
  * A markdown preview loads images through <img src>, and Chromium refuses to
  * fetch file:// URLs from a page served over another scheme. The usual shortcut
  * is to disable webSecurity, which turns the renderer into an open door for any
- * injected HTML. Instead a custom mdimg:// scheme is registered and only image
+ * injected HTML. Instead a custom peekimg:// scheme is registered and only image
  * extensions are served through it.
  */
 
@@ -23,7 +23,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
-const SCHEME = 'mdimg';
+const SCHEME = 'peekimg';
 const HOST = 'local';
 
 // Schemes that are already resolvable by the renderer without our help.
@@ -61,7 +61,7 @@ function resolveImagePath(docPath, src) {
 
   if (isWindowsAbsolute || isPosixAbsolute) return path.normalize(target);
 
-  // Everything else with a scheme (http:, data:, mdimg:) is already loadable.
+  // Everything else with a scheme (http:, data:, peekimg:) is already loadable.
   if (PASSTHROUGH.test(target)) return null;
 
   if (!docPath) return null;

@@ -11,6 +11,37 @@
 - 数学公式（KaTeX）与 Mermaid 图表
 - 文件树的多选与批量操作
 
+## [0.2.0] - 2026-12-08
+
+项目更名为 **peek**（原 mdbox）。`peek` = 看一眼，正好对应"双击就开、干净地看"的定位。
+
+### 新增
+
+- **中英文界面切换**：跟随系统 / 中文 / English，右键菜单或原生菜单切换，立即生效不需重启；
+  界面文案、右键菜单、原生菜单、对话框全部跟随
+- **格式覆盖扩展到 202 个扩展名 + 30 个整文件名**，一个程序通吃：
+  - 代码高亮语言从 23 种扩到 54 种（Kotlin、Swift、Dart、Scala、Elixir、Haskell、R、Julia、
+    Nim、GraphQL、Protobuf、Makefile、CMake、Nginx、LaTeX…）
+  - 新增 CSV/TSV、LaTeX/reStructuredText/AsciiDoc/Org、Terraform、Man page 等
+  - 点文件（`.env` `.gitignore` `.npmrc` `.editorconfig`…）与无扩展名文件
+    （`Dockerfile` `Makefile` `CMakeLists.txt` `README` `LICENSE`）按整文件名识别
+- **文件关联改进**：支持 Windows 11 的 `UserChoiceLatest` 记录（可删除，让类注册生效）
+- **新图标**：眼睛
+
+### 变更
+
+- 数据目录、环境变量、`mdimg://` 协议、ProgID 全部随更名迁移
+  （`PEEK_USER_DATA`、`peekimg://`、`peek.Markdown` / `peek.Text` / `peek.Code`）
+- 不绑定默认程序的范围扩大：`.cmd` `.bat` `.vbs` `.wsf` `.reg` `.pyw`
+  `.html` `.htm` `.xhtml` `.svg` —— 前一组双击会**执行**，后一组属于浏览器/看图器
+
+### 修复
+
+- 打包版数据目录：安装到 `Program Files` 后应用目录只读，现在改用 `%APPDATA%\peek`
+- 卸载时残留文件关联：electron-builder 只删 ProgID 键、不清扩展名默认值，
+  现在由生成的 NSIS 脚本逐个清理
+- `.ps1` 编辑后丢失 UTF-8 BOM 会让 PowerShell 5.1 解析失败，已由 `test/encoding.js` 守住
+
 ## [0.1.0] - 2026-12-08
 
 首个可用版本。
@@ -19,27 +50,27 @@
 
 - **Windows 安装包**：`pnpm dist` 生成 NSIS 安装程序（约 116 MB），按当前用户安装、
   不需要管理员权限；安装时一并注册常见文本格式的「打开方式」，卸载时自动清理
-- **两种视图模式**：阅读模式（默认，打开文件即进入，只显示内容）与编辑模式（分屏源码 + 预览），`Ctrl+E` 切换
+- **两种视图模式**：阅读模式（默认，打开文件即进入，只显示内容）与编辑模式（分屏源码 + 预览），
+  `Ctrl+E` 切换
 - **右键菜单**：阅读模式下没有工具栏，所有功能通过右键访问
 - **多格式支持**：45 个扩展名，分三种显示方式 —— Markdown 渲染、代码语法高亮、纯文本原样显示
 - **编辑器语法随文件类型切换**：Markdown / JavaScript / JSON / YAML / CSS / HTML / Python
-- **文件关联**：注册 `mdbox.Markdown` / `mdbox.Text` / `mdbox.Code` 三个 ProgID，
-  自动跳过 `.cmd`/`.bat`/`.html`/`.svg` 等不该抢的扩展名
+- **文件关联**：注册三个 ProgID，自动跳过 `.cmd`/`.bat`/`.html`/`.svg` 等不该抢的扩展名
 - **分屏实时预览**：输入 90ms 防抖后刷新
 - **文件树 + 多标签**：目录懒加载，标签带未保存标记
 - **GFM**：表格、任务列表、删除线、自动链接、围栏代码块高亮（23 种语言按需注册）
-- **本地图片**：自定义 `mdimg://` 协议加载相对/绝对路径图片，未使用 `webSecurity: false`
+- **本地图片**：自定义协议加载相对/绝对路径图片，未使用 `webSecurity: false`
 - **外部修改检测**：文件被别的程序改过自动重载；本地有未保存修改时弹横幅让用户决定
 - **编码识别**：UTF-8 / UTF-8 BOM / UTF-16LE / UTF-16BE / GBK，CRLF / LF / CR 原样保留
 - **原子保存**：写临时文件 → fsync → rename，断电不会留下半个文件
 - **深色 / 浅色主题**：跟随系统 / 浅色 / 深色三态，全部走 CSS 变量
 - **字号可调**：右键菜单调节，范围 12–24px，设置持久保存
-- **无控制台启动**：`mdbox.vbs` 静默启动，失败自动用安全模式重试
+- **无控制台启动**：静默启动，失败自动用安全模式重试
 - **零原生模块**：`pnpm install` 不需要 VS Build Tools 或 Python
 
 ### 已知限制
 
 - 安装包未签名，首次运行会有 SmartScreen 警告
 - 仅支持 Windows x64
-- 文件关联的最后一步可能仍需用户手动确认（Windows 保护 `UserChoice`）
+- 文件关联的最后一步可能仍需用户手动确认（Windows 保护默认应用选择）
 - 不支持数学公式与 Mermaid 图表
