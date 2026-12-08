@@ -14,6 +14,36 @@
 技术栈：**Electron 45 + CodeMirror 6 + markdown-it + DOMPurify + highlight.js**，
 纯 JavaScript，**零原生模块**（`pnpm install` 不需要 VS Build Tools / Python）。
 
+## 截图
+
+**双击 `.md` 直接进入阅读视图** —— 只有内容，没有任何界面元素，和看图一样：
+
+![阅读模式](docs/mdbox-read.png)
+
+右键是阅读视图里唯一的外壳，所有功能都在这里（浅色主题）：
+
+![右键菜单](docs/mdbox-read-light.png)
+
+需要改内容时选「编辑此文件」（或 `Ctrl+E`），切到分屏编辑器：
+
+![编辑模式](docs/mdbox-edit.png)
+
+深色主题下的表格与任务列表：
+
+![深色主题](docs/mdbox-dark.png)
+
+代码类文件走语法高亮、占满窗口（`.json`）：
+
+![JSON 阅读](docs/mdbox-json.png)
+
+纯文本原样显示，缩进和空行完整保留（`.log`）：
+
+![纯文本阅读](docs/mdbox-text.png)
+
+编辑模式下编辑器语法跟着文件类型走（这里打开的是 `.json`）：
+
+![JSON 编辑](docs/mdbox-json-edit.png)
+
 ## 环境要求
 
 | 项 | 要求 |
@@ -28,14 +58,33 @@
 git clone https://github.com/your-name/mdbox.git
 cd mdbox
 pnpm install      # 顺带下载 Electron 二进制，约 120MB
-.\start.cmd       # 首次运行；之后双击 mdbox.vbs 即可（无控制台窗口）
+.\start.cmd       # 首次运行；之后双击 mdbox.vbs 即可
 ```
 
-想把 `.md` 等格式的默认打开方式也交给 mdbox：
+**日常使用：双击 `mdbox.vbs`** —— 完全没有控制台窗口，只在启动失败时弹一个消息框。
 
-```powershell
-.\set-default.cmd confirm
+| 入口 | 行为 |
+|---|---|
+| `mdbox.vbs` | 静默启动，无窗口。失败自动用安全模式重试，仍失败才弹窗 |
+| `start.cmd` | 检查依赖 / Electron / 渲染包后交给 VBS，控制台一闪即关（首次运行用它） |
+| `start.cmd safe` | 直接安全模式（关 GPU 与 Chromium 沙箱） |
+| `start.cmd debug` | 控制台常驻 + 自动开 DevTools，能看到 Electron 的原始报错 |
+
+手动方式：
+
+```bash
+pnpm install
+node scripts/ensure-electron.js    # Electron 45 不再自带 postinstall
+pnpm build                         # esbuild 打包 renderer
+pnpm start
 ```
+
+> **`ELECTRON_RUN_AS_NODE` 必须为空。** 这个变量会让 `electron.exe` 退化成纯 Node，
+> `require('electron')` 返回的是一个路径字符串而不是 API，表现为启动即报
+> `Cannot read properties of undefined (reading 'registerSchemesAsPrivileged')`。
+> `start.cmd` 和 `mdbox.vbs` 都已经显式清掉它。
+
+想把 `.md` 等格式的默认打开方式也交给 mdbox，见[设为默认打开方式](#设为默认打开方式)。
 
 ## 配置
 
@@ -84,66 +133,6 @@ set-default.cmd unset      :: 撤销，恢复原关联
 ```
 
 扩展名清单在 [src/formats.js](src/formats.js) 的 `associate` 字段里控制 —— 改一行就能加/减。
-
-## 截图
-
-**双击 `.md` 直接进入阅读视图** —— 只有内容，没有任何界面元素，和看图一样：
-
-![阅读模式](docs/mdbox-read.png)
-
-右键是阅读视图里唯一的外壳，所有功能都在这里（浅色主题）：
-
-![右键菜单](docs/mdbox-read-light.png)
-
-需要改内容时选「编辑此文件」（或 `Ctrl+E`），切到分屏编辑器：
-
-![编辑模式](docs/mdbox-edit.png)
-
-深色主题下的表格与任务列表：
-
-![深色主题](docs/mdbox-dark.png)
-
-代码类文件走语法高亮、占满窗口（`.json`）：
-
-![JSON 阅读](docs/mdbox-json.png)
-
-纯文本原样显示，缩进和空行完整保留（`.log`）：
-
-![纯文本阅读](docs/mdbox-text.png)
-
-编辑模式下编辑器语法跟着文件类型走（这里打开的是 `.json`）：
-
-![JSON 编辑](docs/mdbox-json-edit.png)
-
-```
-┌──────────────────────────────────────────────────────────┐
-│ renderer/  CodeMirror 6  ←→  markdown-it → DOMPurify      │  渲染层
-│            标签页 / 文件树 / 预览 / 主题                    │
-├──────────────────────────────────────────────────────────┤
-│ preload.js  contextBridge 窄接口（20 个具名函数）           │  安全边界
-├──────────────────────────────────────────────────────────┤
-│ main.js + src/  读写文件 / 原子保存 / 外部修改监听           │  主进程
-│                 / mdimg:// 本地图片协议 / 编码探测           │
-└──────────────────────────────────────────────────────────┘
-```
-
-## 为什么是自己写的
-
-按「先看 GitHub 有没有能直接用的」这个前提做过一轮调研，结论是**有成熟产品，但不适合当基座**：
-
-| 项目 | 星数 | 许可证 | 为什么没直接用 |
-|---|---|---|---|
-| MarkText | 64.7k | MIT | 功能完全覆盖需求，但它是产品级 monorepo（Electron + Vue3 + 自研 Muya 内核），构建需要 VS 2022 Build Tools + Python 3，fork 成本远高于自建 |
-| Zettlr | 14.0k | GPL-3.0 | 许可证有传染性，且用 yarn 而非 pnpm，依赖树极重 |
-| VNote / QOwnNotes | 13.1k / 6.0k | LGPL / GPL | Qt + C++ 技术栈，无法与 Node 工作区共存 |
-| Yank Note | 6.8k | AGPL-3.0 | 许可证风险最高，且依赖 node-pty 原生模块 |
-| Notable | 23.5k | 未声明 | 最后提交 2024-06，最后一个 release 是 2020-04，已实质停更 |
-| electron-markdownify | 1.1k | MIT | 体量合适但工程质量偏 demo 级 |
-
-**想要 MarkText 那种完整体验，直接装它更划算**（`winget install marktext`）。
-
-mdbox 的定位反过来：不做「全功能笔记工作台」，只做一件事 —— **双击文件，干净地看，需要时再改**。
-代价是功能少，好处是一千多行代码就能读懂和改得动，`pnpm install` 也不需要 C++ 工具链。
 
 ## 支持的格式
 
@@ -223,31 +212,6 @@ FullControl。这是系统有意阻止软件静默抢占默认应用。
 > Windows 取的是 exe 的文件描述）。图标和文件类型名是 mdbox。想让它显示成 mdbox
 > 需要打包成独立 exe，本项目为了免构建工具链没有做这一步。
 
-## 跑起来
-
-**日常使用：双击 `mdbox.vbs`** —— 完全没有控制台窗口，只在启动失败时弹一个消息框。
-
-| 入口 | 行为 |
-|---|---|
-| `mdbox.vbs` | 静默启动，无窗口。失败自动用安全模式重试，仍失败才弹窗 |
-| `start.cmd` | 检查依赖 / Electron / 渲染包后交给 VBS，控制台一闪即关（首次运行用它） |
-| `start.cmd safe` | 直接安全模式（关 GPU 与 Chromium 沙箱） |
-| `start.cmd debug` | 控制台常驻 + 自动开 DevTools，能看到 Electron 的原始报错 |
-
-手动方式：
-
-```bash
-pnpm install
-node scripts/ensure-electron.js    # Electron 45 不再自带 postinstall
-pnpm build                         # esbuild 打包 renderer
-pnpm start
-```
-
-> **`ELECTRON_RUN_AS_NODE` 必须为空。** 这个变量会让 `electron.exe` 退化成纯 Node，
-> `require('electron')` 返回的是一个路径字符串而不是 API，表现为启动即报
-> `Cannot read properties of undefined (reading 'registerSchemesAsPrivileged')`。
-> `start.cmd` 和 `mdbox.vbs` 都已经显式清掉它。
-
 ## 功能
 
 - **两种模式**：**阅读模式**（默认，打开文件时进入，只有渲染后的内容）和**编辑模式**（分屏源码 + 预览），`Ctrl+E` 切换
@@ -287,6 +251,38 @@ pnpm start
 | `Ctrl+B` | 切换侧栏 |
 | `Ctrl+Shift+T` | 切换主题 |
 | `Ctrl+F` | 在编辑器内查找 |
+
+## 为什么是自己写的
+
+按「先看 GitHub 有没有能直接用的」这个前提做过一轮调研，结论是**有成熟产品，但不适合当基座**：
+
+| 项目 | 星数 | 许可证 | 为什么没直接用 |
+|---|---|---|---|
+| MarkText | 64.7k | MIT | 功能完全覆盖需求，但它是产品级 monorepo（Electron + Vue3 + 自研 Muya 内核），构建需要 VS 2022 Build Tools + Python 3，fork 成本远高于自建 |
+| Zettlr | 14.0k | GPL-3.0 | 许可证有传染性，且用 yarn 而非 pnpm，依赖树极重 |
+| VNote / QOwnNotes | 13.1k / 6.0k | LGPL / GPL | Qt + C++ 技术栈，无法与 Node 工作区共存 |
+| Yank Note | 6.8k | AGPL-3.0 | 许可证风险最高，且依赖 node-pty 原生模块 |
+| Notable | 23.5k | 未声明 | 最后提交 2024-06，最后一个 release 是 2020-04，已实质停更 |
+| electron-markdownify | 1.1k | MIT | 体量合适但工程质量偏 demo 级 |
+
+**想要 MarkText 那种完整体验，直接装它更划算**（`winget install marktext`）。
+
+mdbox 的定位反过来：不做「全功能笔记工作台」，只做一件事 —— **双击文件，干净地看，需要时再改**。
+代价是功能少，好处是一千多行代码就能读懂和改得动，`pnpm install` 也不需要 C++ 工具链。
+
+## 架构
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ renderer/  CodeMirror 6  ←→  markdown-it → DOMPurify      │  渲染层
+│            标签页 / 文件树 / 预览 / 主题                    │
+├──────────────────────────────────────────────────────────┤
+│ preload.js  contextBridge 窄接口（具名暴露，无直通）        │  安全边界
+├──────────────────────────────────────────────────────────┤
+│ main.js + src/  读写文件 / 原子保存 / 外部修改监听           │  主进程
+│                 / mdimg:// 本地图片协议 / 编码探测           │
+└──────────────────────────────────────────────────────────┘
+```
 
 ## 目录结构
 
@@ -420,4 +416,3 @@ pnpm test    # 9 个套件，含真实启动 Electron 的端到端测试
 ## 许可证
 
 [MIT](LICENSE)
-
