@@ -1,0 +1,69 @@
+{
+  "name": "mdbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local Markdown and text file reader/editor for Windows, built on Electron + CodeMirror 6 + markdown-it",
+  "keywords": [
+    "markdown",
+    "editor",
+    "viewer",
+    "preview",
+    "electron",
+    "codemirror",
+    "windows"
+  ],
+  "license": "MIT",
+  "author": "涂岳俊 <dingdingpast@outlook.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-name/mdbox.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-name/mdbox/issues"
+  },
+  "homepage": "https://github.com/your-name/mdbox#readme",
+  "main": "main.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "postinstall": "node scripts/ensure-electron.js",
+    "build": "node scripts/build-renderer.js",
+    "prestart": "node scripts/build-renderer.js",
+    "pretest": "node scripts/build-renderer.js",
+    "start": "electron .",
+    "test": "node test/no-chinese-comments.js && node test/encoding.js && node test/formats.js && node test/files.js && node test/markdown.js && node test/renderer.js && node test/menu-model.js && node test/wiring.js && node test/e2e.js",
+    "test:rules": "node test/no-chinese-comments.js",
+    "test:encoding": "node test/encoding.js",
+    "test:formats": "node test/formats.js",
+    "test:e2e": "node test/e2e.js",
+    "smoke": "electron . --smoke"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-yaml": "^6.1.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "codemirror": "^6.0.2",
+    "dompurify": "^3.5.1",
+    "highlight.js": "^11.12.0",
+    "markdown-it": "^15.0.3",
+    "markdown-it-task-lists": "^2.1.1"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1"
+  }
+}

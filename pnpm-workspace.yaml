@@ -1,0 +1,6 @@
+# pnpm 11 no longer reads the "pnpm" field in package.json; these settings
+# live here instead. Both packages need their install scripts to run:
+# electron to fetch its binary, esbuild to link its platform binary.
+onlyBuiltDependencies:
+  - electron
+  - esbuild

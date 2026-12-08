@@ -1,0 +1,11 @@
+﻿mdbox 启动日志
+=====================
+[2026-12-08 15:42:01] main.js start
+[2026-12-08 15:42:01] src modules loaded
+[2026-12-08 15:42:01] data dir=D:\codefiles\mToolsDevelop\mdbox\.cache\userdata
+[2026-12-08 15:42:02] app ready
+[2026-12-08 15:42:02] window created
+
+注意：这里保留了原始缩进与空行。
+    这一行前面有 4 个空格
+        这一行前面有 8 个空格

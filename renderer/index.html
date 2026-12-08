@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' file: mdimg: data: blob:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: mdimg: data: https: http:; font-src 'self' file: data:;"
+    />
+    <title>mdbox</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app" data-mode="edit">
+      <header id="toolbar">
+        <button id="btn-sidebar" class="icon-button" title="切换侧栏 (Ctrl+B)" aria-label="切换侧栏">
+          ☰
+        </button>
+        <button id="btn-open-file" class="text-button" title="打开文件 (Ctrl+O)">打开文件</button>
+        <button id="btn-open-folder" class="text-button" title="打开文件夹 (Ctrl+Shift+O)">
+          打开文件夹
+        </button>
+        <button id="btn-save" class="text-button" title="保存 (Ctrl+S)">保存</button>
+        <div class="toolbar-spacer"></div>
+        <span id="doc-title" class="doc-title">未打开文件</span>
+        <div class="toolbar-spacer"></div>
+        <button id="btn-theme" class="icon-button" title="切换主题 (Ctrl+Shift+T)" aria-label="切换主题">
+          ◐
+        </button>
+      </header>
+
+      <div id="tabbar" role="tablist"></div>
+
+      <div id="banner" class="banner hidden" role="alert">
+        <span id="banner-text"></span>
+        <span class="banner-actions">
+          <button id="banner-primary" class="text-button">重新载入</button>
+          <button id="banner-secondary" class="text-button">保留我的修改</button>
+        </span>
+      </div>
+
+      <main id="body">
+        <aside id="sidebar">
+          <div id="sidebar-header">
+            <span id="folder-label">未打开文件夹</span>
+          </div>
+          <div id="tree" role="tree"></div>
+        </aside>
+
+        <div id="splitter" title="拖动调整宽度"></div>
+
+        <section id="editor-pane">
+          <div id="editor"></div>
+        </section>
+
+        <section id="preview-pane">
+          <article id="preview" class="markdown-body"></article>
+        </section>
+      </main>
+
+      <footer id="statusbar">
+        <span id="status-path" class="status-item">就绪</span>
+        <span class="status-spacer"></span>
+        <span id="status-encoding" class="status-item"></span>
+        <span id="status-cursor" class="status-item"></span>
+        <span id="status-words" class="status-item"></span>
+      </footer>
+    </div>
+
+    <div id="toast-container" aria-live="polite"></div>
+
+    <div id="modal-backdrop" class="modal-backdrop hidden">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2 id="modal-title"></h2>
+        <p id="modal-message"></p>
+        <div id="modal-actions"></div>
+      </div>
+    </div>
+
+    <script src="dist/app.bundle.js"></script>
+  </body>
+</html>

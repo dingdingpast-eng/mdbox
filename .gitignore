@@ -1,0 +1,12 @@
+node_modules/
+node_modules.bak*/
+.cache/
+renderer/dist/
+
+# Runtime traces written by the launcher and main process. The exception keeps
+# the demo sample, which exists to show how a .log file is rendered.
+*.log
+!docs/demo/*.log
+
+.DS_Store
+Thumbs.db

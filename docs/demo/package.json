@@ -1,0 +1,14 @@
+﻿{
+  "name": "mdbox",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/no-chinese-comments.js && node test/e2e.js"
+  },
+  "dependencies": {
+    "markdown-it": "^15.0.3",
+    "dompurify": "^3.5.1"
+  },
+  "engines": { "node": ">=20" }
+}

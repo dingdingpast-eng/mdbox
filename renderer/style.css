@@ -1,0 +1,905 @@
+/* Theme tokens. Every colour used anywhere in the UI resolves through these,
+   which is what makes the light/dark switch a single attribute flip. */
+:root,
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --bg-subtle: #f6f7f9;
+  --bg-active: #eef0f4;
+  --bg-raised: #ffffff;
+  --text: #1f2328;
+  --text-muted: #5c6570;
+  --text-faint: #8b949e;
+  --border: #e2e5ea;
+  --accent: #0b6bcb;
+  --accent-muted: #4a90d9;
+  --selection: #cfe3fa;
+  --selection-match: #ffe9a8;
+  --code-bg: #f3f4f6;
+  --code-fg: #8a3fbf;
+  --danger: #c93b3b;
+  --toast-bg: #2b3138;
+  --toast-text: #ffffff;
+  --shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+
+  --hl-keyword: #a626a4;
+  --hl-string: #2f7a3d;
+  --hl-number: #b76b01;
+  --hl-comment: #8b949e;
+  --hl-function: #0b6bcb;
+  --hl-type: #b45309;
+  --hl-attr: #7c3aed;
+
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  --editor-font-size: 14px;
+  --preview-font-size: 15px;
+}
+
+:root[data-theme='dark'] {
+  --bg: #1e1f22;
+  --bg-subtle: #191a1d;
+  --bg-active: #2a2c30;
+  --bg-raised: #26282c;
+  --text: #e3e5e8;
+  --text-muted: #a2a9b3;
+  --text-faint: #6e7681;
+  --border: #34373c;
+  --accent: #5aa9f5;
+  --accent-muted: #7fbdf7;
+  --selection: #2f4f74;
+  --selection-match: #5c4a12;
+  --code-bg: #26282c;
+  --code-fg: #d19bf5;
+  --danger: #f0736b;
+  --toast-bg: #3a3f46;
+  --toast-text: #f2f3f5;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+
+  --hl-keyword: #c678dd;
+  --hl-string: #98c379;
+  --hl-number: #d19a66;
+  --hl-comment: #6e7681;
+  --hl-function: #61afef;
+  --hl-type: #e5c07b;
+  --hl-attr: #c792ea;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- toolbar ---------- */
+
+#toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 10px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+.doc-title {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 46vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button {
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+button:hover {
+  background: var(--bg-active);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.text-button {
+  padding: 5px 10px;
+  border-color: var(--border);
+  background: var(--bg-raised);
+}
+
+.icon-button {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.icon-button.active {
+  background: var(--bg-active);
+  border-color: var(--border);
+}
+
+/* ---------- tab bar ---------- */
+
+#tabbar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 34px;
+  padding: 0 6px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex: none;
+}
+
+#tabbar:empty {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 0 8px 0 10px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tab:hover {
+  background: var(--bg-active);
+}
+
+.tab.active {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 170px;
+}
+
+.tab-dirty {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+
+.tab-dirty.hidden {
+  display: none;
+}
+
+.tab-close {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  border: none;
+  background: transparent;
+  flex: none;
+}
+
+.tab-close:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+/* ---------- banner ---------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--selection-match) 45%, var(--bg));
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+
+.banner-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+/* ---------- body layout ---------- */
+
+#body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+#sidebar {
+  width: 260px;
+  min-width: 150px;
+  max-width: 60vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  flex: none;
+  overflow: hidden;
+}
+
+#sidebar.collapsed {
+  display: none;
+}
+
+#sidebar-header {
+  padding: 8px 12px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+
+#tree {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 0 24px;
+  font-size: 12.5px;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--text-muted);
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+}
+
+.tree-row:hover {
+  background: var(--bg-active);
+  color: var(--text);
+}
+
+.tree-row.active {
+  background: var(--bg-active);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tree-twisty {
+  width: 12px;
+  flex: none;
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tree-empty {
+  padding: 10px 12px;
+  color: var(--text-faint);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#splitter {
+  width: 5px;
+  cursor: col-resize;
+  background: transparent;
+  flex: none;
+}
+
+#splitter:hover,
+#splitter.dragging {
+  background: var(--accent-muted);
+}
+
+#editor-pane {
+  flex: 1 1 50%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+#editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#preview-pane {
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+
+#editor-pane.hidden,
+#preview-pane.hidden {
+  display: none;
+}
+
+/* ---------- preview typography ---------- */
+
+.markdown-body {
+  font-size: var(--preview-font-size);
+  line-height: 1.75;
+  color: var(--text);
+  padding: 24px 32px 40vh;
+  max-width: 900px;
+  margin: 0 auto;
+  word-wrap: break-word;
+}
+
+.markdown-body > *:first-child {
+  margin-top: 0;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin: 1.6em 0 0.6em;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.markdown-body h1 {
+  font-size: 1.85em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown-body h2 {
+  font-size: 1.45em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown-body h3 {
+  font-size: 1.22em;
+}
+
+.markdown-body h4 {
+  font-size: 1.08em;
+}
+
+.markdown-body h5,
+.markdown-body h6 {
+  font-size: 1em;
+  color: var(--text-muted);
+}
+
+.markdown-body p {
+  margin: 0.85em 0;
+}
+
+.markdown-body a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.markdown-body strong {
+  font-weight: 700;
+}
+
+.markdown-body del {
+  color: var(--text-muted);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.8em 0;
+  padding-left: 1.6em;
+}
+
+.markdown-body li {
+  margin: 0.3em 0;
+}
+
+.markdown-body li > p {
+  margin: 0.2em 0;
+}
+
+/* Task list checkboxes: markdown-it-task-lists renders <input type=checkbox>
+   inside the <li>, so the bullet has to be removed for those rows. */
+.markdown-body li.task-list-item {
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+.markdown-body li.task-list-item input[type='checkbox'] {
+  margin-right: 0.5em;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
+.markdown-body blockquote {
+  margin: 1em 0;
+  padding: 0.2em 1em;
+  color: var(--text-muted);
+  border-left: 3px solid var(--border);
+  background: var(--bg-subtle);
+  border-radius: 0 4px 4px 0;
+}
+
+.markdown-body hr {
+  height: 1px;
+  margin: 2em 0;
+  border: none;
+  background: var(--border);
+}
+
+.markdown-body code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.16em 0.4em;
+  border-radius: 4px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+}
+
+.markdown-body pre {
+  margin: 1em 0;
+  padding: 14px 16px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  line-height: 1.6;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-size: 0.88em;
+  white-space: pre;
+}
+
+.markdown-body table {
+  margin: 1.2em 0;
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+  max-width: 100%;
+  font-size: 0.95em;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+}
+
+.markdown-body th {
+  background: var(--bg-subtle);
+  font-weight: 600;
+}
+
+.markdown-body tr:nth-child(2n) td {
+  background: color-mix(in srgb, var(--bg-subtle) 60%, var(--bg));
+}
+
+.markdown-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* ---------- highlight.js tokens ---------- */
+
+.hljs-comment,
+.hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-doctag {
+  color: var(--hl-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute {
+  color: var(--hl-string);
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--hl-number);
+}
+
+.hljs-title,
+.hljs-title.function_,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--hl-function);
+}
+
+.hljs-type,
+.hljs-built_in,
+.hljs-class .hljs-title,
+.hljs-params {
+  color: var(--hl-type);
+}
+
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property {
+  color: var(--hl-attr);
+}
+
+.hljs-meta,
+.hljs-deletion {
+  color: var(--text-muted);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+/* ---------- status bar ---------- */
+
+#statusbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 26px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
+  flex: none;
+}
+
+.status-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-spacer {
+  flex: 1;
+}
+
+#status-path {
+  max-width: 50vw;
+}
+
+/* ---------- toast ---------- */
+
+#toast-container {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--toast-text);
+  background: var(--toast-bg);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: 380px;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.toast.error {
+  background: var(--danger);
+}
+
+/* ---------- modal ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.42);
+  z-index: 50;
+}
+
+.modal {
+  min-width: 340px;
+  max-width: 520px;
+  padding: 20px 22px 16px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.modal h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.modal p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+#modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- reading mode ---------- */
+
+/* Reading mode is the whole point of opening a file: the document and nothing
+   else. Every piece of application chrome is removed, and the only way back to
+   the editor is the right-click menu (or Ctrl+E). */
+#app[data-mode='preview'] #toolbar,
+#app[data-mode='preview'] #tabbar,
+#app[data-mode='preview'] #sidebar,
+#app[data-mode='preview'] #splitter,
+#app[data-mode='preview'] #editor-pane,
+#app[data-mode='preview'] #statusbar,
+#app[data-mode='preview'] #banner {
+  display: none !important;
+}
+
+#app[data-mode='preview'] #body {
+  background: var(--bg);
+}
+
+#app[data-mode='preview'] #preview-pane {
+  flex: 1 1 100%;
+}
+
+#app[data-mode='preview'] .markdown-body {
+  max-width: 780px;
+  padding: 56px 40px 45vh;
+  font-size: var(--preview-font-size);
+  line-height: 1.85;
+}
+
+/* Slightly larger headings suit a reading view where there is no gutter. */
+#app[data-mode='preview'] .markdown-body h1 {
+  font-size: 2em;
+}
+
+#app[data-mode='preview'] .markdown-body h2 {
+  font-size: 1.55em;
+}
+
+/* ---------- context menu ---------- */
+
+.context-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 210px;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  user-select: none;
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: inherit;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.context-menu-item:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.context-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.context-menu-label {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.context-menu-shortcut {
+  color: var(--text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.context-menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+/* ---------- non-markdown previews ---------- */
+
+/* Code and plain-text files are shown as one big block, not as prose. The
+   markdown typography (max-width, centred, generous line-height) would waste
+   half the window on a .json file. */
+.markdown-body[data-kind='code'],
+.markdown-body[data-kind='text'] {
+  max-width: none;
+  padding: 0;
+  font-size: var(--preview-font-size);
+}
+
+#app[data-mode='preview'] .markdown-body[data-kind='code'],
+#app[data-mode='preview'] .markdown-body[data-kind='text'] {
+  max-width: none;
+  padding: 0;
+}
+
+.markdown-body .code-view,
+.markdown-body .plain-view {
+  margin: 0;
+  padding: 16px 20px 45vh;
+  border: none;
+  border-radius: 0;
+  background: var(--bg);
+  font-size: 0.92em;
+  line-height: 1.65;
+  tab-size: 4;
+  overflow: auto;
+  min-height: 100%;
+}
+
+.markdown-body .code-view code,
+.markdown-body .plain-view code {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  white-space: pre;
+}
+
+/* The code view fills the pane, so the scroll container is the pane itself. */
+.markdown-body .code-view,
+.markdown-body .plain-view {
+  padding-bottom: 20vh;
+}
+
+/* ---------- scrollbars ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,0 +1,30 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Windows launchers are read by cmd.exe as ANSI/GBK, so they must stay pure
+# ASCII with CRLF line endings. test/encoding.js fails the build otherwise.
+[*.{cmd,bat,vbs}]
+charset = latin1
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = false
+
+# PowerShell 5.1 reads .ps1 as ANSI/GBK unless the file starts with a UTF-8 BOM,
+# which turns Chinese string literals into broken quoting. Keep CRLF and do not
+# let an editor rewrite the encoding.
+[*.ps1]
+charset = utf-8-bom
+end_of_line = crlf
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.{json,yml,yaml}]
+indent_size = 2

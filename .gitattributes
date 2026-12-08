@@ -1,0 +1,25 @@
+# Line endings.
+#
+# The launchers are the reason this file exists: cmd.exe is happiest with CRLF,
+# and the source files are checked for being pure ASCII by test/encoding.js.
+# Everything else uses LF so diffs stay clean across platforms.
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.vbs text eol=crlf
+*.ps1 text eol=crlf
+
+# The PowerShell script must keep its UTF-8 BOM (test/encoding.js enforces it).
+# Git does not strip BOMs, but marking the file as text keeps editors from
+# "helpfully" rewriting it as ANSI.
+*.ps1 text
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.gif binary
+
+# Lockfiles and generated bundles should not show up in diffs or reviews.
+pnpm-lock.yaml -diff linguist-generated
+renderer/dist/** -diff linguist-generated

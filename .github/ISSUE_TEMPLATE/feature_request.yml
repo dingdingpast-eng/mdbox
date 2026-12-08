@@ -1,0 +1,41 @@
+name: 功能建议
+description: 希望支持某种格式、某个操作或某种显示方式
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的问题
+      description: 描述场景，而不是直接给方案 —— 场景能帮助找到更合适的做法
+      placeholder: 打开 .log 文件时行太长不会折行，只能横向滚动，看日志很累。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望怎么做
+      placeholder: 希望有个「自动折行」开关，右键菜单里能切。
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        **关于新增文件格式**
+
+        如果想支持新的扩展名，改动其实很小 —— 只需要在 `src/formats.js` 里加一行：
+
+        ```js
+        { ext: '.rst', kind: KIND_MARKDOWN, label: 'reStructuredText', hljs: 'plaintext', cm: 'plain', associate: true }
+        ```
+
+        主进程对话框、命令行、文件树、渲染层、编辑器语法和注册表脚本都会自动跟上。
+        如果对应的语法高亮还不存在，说明一下也行，可以一起加。
