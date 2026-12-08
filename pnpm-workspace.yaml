@@ -1,15 +1,12 @@
-# pnpm 11 no longer reads the "pnpm" field in package.json; these settings live
-# here instead.
+# pnpm 11 no longer reads the "pnpm" field in package.json, and
+# onlyBuiltDependencies has been superseded by allowBuilds: a map of package
+# name to whether its install script may run.
 #
-# electron and esbuild need their install scripts: electron to fetch its binary,
-# esbuild to link its platform binary.
-onlyBuiltDependencies:
-  - electron
-  - esbuild
-
-# electron-winstaller (pulled in by electron-builder) only matters for Squirrel
-# targets, which this project does not build - it ships an NSIS installer. Its
-# install script is therefore not needed, and leaving it unapproved keeps
-# `pnpm install` from asking interactively.
+# electron and esbuild need theirs: electron to fetch its binary, esbuild to
+# link its platform binary. electron-winstaller (pulled in by electron-builder)
+# only matters for Squirrel targets, which this project does not build - it
+# ships an NSIS installer - so its script stays off.
 allowBuilds:
+  electron: true
+  esbuild: true
   electron-winstaller: false
