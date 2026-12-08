@@ -92,6 +92,9 @@ const el = {
   findPrev: document.getElementById('find-prev'),
   findNext: document.getElementById('find-next'),
   findClose: document.getElementById('find-close'),
+  findReplaceRow: document.getElementById('find-replace-row'),
+  findReplaceInput: document.getElementById('find-replace-input'),
+  findReplaceAll: document.getElementById('find-replace-all'),
 };
 
 /* ------------------------------------------------------------------ */
@@ -294,7 +297,10 @@ function applyMode(mode) {
   // The find bar searches whichever surface is on screen; switching modes with
   // it open has to move the search over rather than silently keep looking at a
   // hidden pane.
-  if (state.findOpen) syncFinderContext();
+  if (state.findOpen) {
+    syncFinderContext();
+    syncFindReplaceVisibility();
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -330,6 +336,7 @@ function openFind() {
   state.findOpen = true;
   el.findbar.classList.remove('hidden');
   syncFinderContext();
+  syncFindReplaceVisibility();
 
   // Pre-fill from the editor selection so "find" after selecting a word just works.
   if (state.mode !== 'preview' && editor) {
@@ -350,6 +357,7 @@ function closeFind() {
   state.findOpen = false;
   el.findbar.classList.add('hidden');
   if (finder) finder.clear();
+  if (editor) editor.setFindHighlights('');
   updateFindCount(0, 0);
   // Give the keyboard back to whatever was focused before.
   if (state.mode === 'preview') el.previewPane.focus();
@@ -362,9 +370,49 @@ function stepFind(direction) {
   else finder.previous();
 }
 
+/**
+ * Replaces every match in the editor.
+ *
+ * Reading mode is read-only by design, so the button is only offered in edit
+ * mode; calling this from anywhere else is a no-op rather than a surprise edit.
+ */
+function replaceAllMatches() {
+  if (!editor || state.mode === 'preview' || !finder) return;
+
+  const query = finder.query;
+  if (!query) return;
+
+  const replacement = el.findReplaceInput.value;
+  const replaced = editor.replaceAll(query, replacement);
+
+  if (replaced === 0) {
+    toast(tr('find.replaceNone'));
+    return;
+  }
+
+  // The document changed, so the match list is stale; re-run it.
+  finder.refresh();
+  updateTabbar();
+  updateTitle();
+  updateStatus();
+  toast(tr('find.replaced', { count: replaced }));
+}
+
+/** The replace row only makes sense where the text can actually change. */
+function syncFindReplaceVisibility() {
+  if (!el.findReplaceRow) return;
+  el.findReplaceRow.classList.toggle('hidden', state.mode === 'preview');
+}
+
 function setupFindBar() {
   finder = createFinder({
     onCount: (current, total) => updateFindCount(current, total),
+    // The editor keeps its own decorations, so it needs to be told the same
+    // query and active index that reading mode computes from DOM ranges.
+    onHighlight: ({ query, index, total }) => {
+      if (!editor || state.mode === 'preview') return;
+      editor.setFindHighlights(total > 0 ? query : '', index);
+    },
   });
 
   el.findInput.addEventListener('input', () => {
@@ -384,6 +432,15 @@ function setupFindBar() {
   el.findNext.addEventListener('click', () => stepFind(1));
   el.findPrev.addEventListener('click', () => stepFind(-1));
   el.findClose.addEventListener('click', () => closeFind());
+
+  el.findReplaceInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      replaceAllMatches();
+    }
+  });
+
+  el.findReplaceAll.addEventListener('click', () => replaceAllMatches());
 
   // Ctrl+F works in both modes; in edit mode CodeMirror no longer claims it.
   document.addEventListener('keydown', (event) => {

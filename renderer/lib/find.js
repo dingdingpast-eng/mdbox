@@ -16,16 +16,34 @@
  * cheaper than asking CodeMirror to enumerate matches.
  */
 export function countInText(text, query) {
-  if (!query || typeof text !== 'string') return 0;
+  return findPositions(text, query).length;
+}
+
+/**
+ * All case-insensitive match positions of `query` in `text`.
+ *
+ * Shared by the editor's decorations and its replace-all so that "what counts as
+ * a match" is decided in exactly one place.
+ *
+ * @param {string} text
+ * @param {string} query
+ * @param {number} [limit] stop after this many matches
+ * @returns {{from: number, to: number}[]}
+ */
+export function findPositions(text, query, limit = Infinity) {
+  if (!text || !query) return [];
+
   const haystack = text.toLowerCase();
   const needle = query.toLowerCase();
-  let count = 0;
+  const positions = [];
+
   let index = haystack.indexOf(needle);
-  while (index !== -1) {
-    count += 1;
+  while (index !== -1 && positions.length < limit) {
+    positions.push({ from: index, to: index + needle.length });
     index = haystack.indexOf(needle, index + needle.length);
   }
-  return count;
+
+  return positions;
 }
 
 /**
@@ -96,7 +114,7 @@ export function scrollTargetFor(range) {
  * @param {(index: number, total: number) => void} [options.onCount]
  * @param {(query: string) => void} [options.onQueryChange]
  */
-export function createFinder({ onCount, onQueryChange } = {}) {
+export function createFinder({ onCount, onQueryChange, onHighlight } = {}) {
   let query = '';
   let index = 0;
   let total = 0;
@@ -107,6 +125,9 @@ export function createFinder({ onCount, onQueryChange } = {}) {
 
   function report() {
     if (onCount) onCount(total === 0 ? 0 : index + 1, total);
+    // The editor paints its own decorations, so it needs the same query and
+    // active index that reading mode derives from its DOM ranges.
+    if (onHighlight) onHighlight({ query, index, total });
   }
 
   /** Clears every highlight this module has applied. */
@@ -199,6 +220,14 @@ export function createFinder({ onCount, onQueryChange } = {}) {
   return {
     get query() {
       return query;
+    },
+
+    get index() {
+      return index;
+    },
+
+    get total() {
+      return total;
     },
 
     /** Switches the backend and the container the preview search walks. */

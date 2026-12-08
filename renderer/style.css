@@ -890,13 +890,29 @@ button:disabled {
   right: 24px;
   z-index: 45;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
   padding: 6px 8px;
   border-radius: 9px;
   background: var(--bg-raised);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.find-row.hidden {
+  display: none;
+}
+
+.find-replace-button {
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 /* In reading mode there is no toolbar above, so the bar sits closer to the top. */
@@ -952,6 +968,20 @@ button:disabled {
 ::highlight(peek-find-active) {
   background-color: var(--accent);
   color: #ffffff;
+}
+
+/* Editor-side match highlighting. Decoration.mark puts the class on a span
+   wrapping the match, so the colour has to be set here rather than through the
+   ::highlight pseudo-elements used by reading mode. */
+.cm-peek-find {
+  background-color: var(--selection-match);
+  border-radius: 2px;
+}
+
+.cm-peek-find-active {
+  background-color: var(--accent);
+  color: #ffffff;
+  border-radius: 2px;
 }
 
 /* ---------- scrollbars ---------- */

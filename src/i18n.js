@@ -49,6 +49,10 @@ const MESSAGES = {
     'find.previous': '上一个 (Shift+Enter)',
     'find.next': '下一个 (Enter)',
     'find.close': '关闭 (Esc)',
+    'find.replacePlaceholder': '替换为',
+    'find.replaceAll': '全部替换',
+    'find.replaced': '已替换 {count} 处',
+    'find.replaceNone': '没有可替换的内容',
 
     'menu.view': '视图',
     'menu.view.toggleMode': '阅读模式 / 编辑模式',
@@ -239,6 +243,10 @@ const MESSAGES = {
     'find.previous': 'Previous (Shift+Enter)',
     'find.next': 'Next (Enter)',
     'find.close': 'Close (Esc)',
+    'find.replacePlaceholder': 'Replace with',
+    'find.replaceAll': 'Replace All',
+    'find.replaced': 'Replaced {count} occurrence(s)',
+    'find.replaceNone': 'Nothing to replace',
 
     'menu.view': 'View',
     'menu.view.toggleMode': 'Reading Mode / Edit Mode',

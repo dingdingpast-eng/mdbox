@@ -42,7 +42,20 @@ try {
   global.NodeFilter = dom.window.NodeFilter;
   global.document = dom.window.document;
 
-  const { countInText, findRanges, createFinder } = require(outfile);
+  const { countInText, findRanges, findPositions, createFinder } = require(outfile);
+
+  /* ---------------------------------------------------------------- */
+  /* 0. findPositions (shared by editor decorations and replace-all)  */
+  /* ---------------------------------------------------------------- */
+
+  const positions = findPositions('alpha beta alpha', 'alpha');
+  check('findPositions 找到 2 处', positions.length === 2);
+  check('findPositions 位置正确', positions[0].from === 0 && positions[1].from === 11);
+  check('findPositions 长度等于查询长度', positions[0].to - positions[0].from === 5);
+  check('findPositions 大小写不敏感', findPositions('ALPHA alpha', 'alpha').length === 2);
+  check('findPositions 尊重 limit', findPositions('aaaa', 'aa', 1).length === 1);
+  check('findPositions 空查询返回空', findPositions('abc', '').length === 0);
+  check('findPositions 空文本返回空', findPositions('', 'a').length === 0);
 
   /* ---------------------------------------------------------------- */
   /* 1. countInText                                                   */
@@ -143,6 +156,29 @@ try {
 
   finder.setQuery('');
   check('清空查询后无匹配', reported[reported.length - 1][1] === 0);
+
+  /* ---------------------------------------------------------------- */
+  /* 4. onHighlight callback (drives the editor decorations)          */
+  /* ---------------------------------------------------------------- */
+
+  const highlights = [];
+  const highlightFinder = createFinder({
+    onHighlight: (state) => highlights.push(state),
+  });
+  highlightFinder.setContext({ backend: 'preview', previewRoot: host });
+  highlightFinder.setQuery('Ctrl');
+
+  const last = highlights[highlights.length - 1];
+  check('onHighlight 报告查询与总数', last.query === 'Ctrl' && last.total === 3);
+  check('onHighlight 报告当前索引', last.index === 0);
+
+  highlightFinder.next();
+  check('onHighlight 跟随 next 更新索引', highlights[highlights.length - 1].index === 1);
+
+  highlightFinder.clear();
+  check('onHighlight 在 clear 后清空查询', highlights[highlights.length - 1].query === '');
+
+  check('finder 暴露当前索引与总数', highlightFinder.index === 0 && highlightFinder.total === 0);
 } finally {
   fs.rmSync(outfile, { force: true });
 }

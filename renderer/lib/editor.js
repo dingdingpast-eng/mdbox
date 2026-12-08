@@ -5,9 +5,17 @@
  * single attribute change on <html> instead of rebuilding the editor state.
  */
 
-import { EditorState, Compartment, Transaction } from '@codemirror/state';
+import {
+  EditorState,
+  Compartment,
+  Transaction,
+  StateEffect,
+  StateField,
+  RangeSetBuilder,
+} from '@codemirror/state';
 import {
   EditorView,
+  Decoration,
   keymap,
   lineNumbers,
   highlightActiveLine,
@@ -37,6 +45,8 @@ import { python } from '@codemirror/lang-python';
 import { searchKeymap, highlightSelectionMatches, openSearchPanel } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { tags } from '@lezer/highlight';
+
+import { findPositions } from './find.js';
 
 const highlightStyle = HighlightStyle.define([
   // Markdown tokens
@@ -166,6 +176,64 @@ function languageExtension(key) {
 }
 
 /**
+ * Find highlighting inside the editor.
+ *
+ * CodeMirror's own search extension would do this, but it tracks a "current
+ * match" through its own panel state, which this app never opens. Owning the
+ * decorations keeps the editor visually identical to reading mode: every match
+ * highlighted, the active one in the accent colour.
+ */
+const setFindState = StateEffect.define();
+
+// A very large file would otherwise pay for thousands of decorations on every
+// keystroke, and nobody scrolls through that many hits anyway.
+const MAX_FIND_MATCHES = 5000;
+
+function buildFindDecorations(doc, query, activeIndex) {
+  const builder = new RangeSetBuilder();
+  const positions = findPositions(doc.toString(), query, MAX_FIND_MATCHES);
+
+  positions.forEach((position, index) => {
+    builder.add(
+      position.from,
+      position.to,
+      Decoration.mark({ class: index === activeIndex ? 'cm-peek-find-active' : 'cm-peek-find' }),
+    );
+  });
+
+  return builder.finish();
+}
+
+const findHighlightField = StateField.define({
+  create: () => ({ query: '', activeIndex: 0, decorations: Decoration.none }),
+
+  update(value, tr) {
+    let query = value.query;
+    let activeIndex = value.activeIndex;
+    let needsRebuild = tr.docChanged;
+
+    for (const effect of tr.effects) {
+      if (effect.is(setFindState)) {
+        query = effect.value.query || '';
+        activeIndex = effect.value.activeIndex || 0;
+        needsRebuild = true;
+      }
+    }
+
+    if (!needsRebuild) return value;
+    if (!query) return { query: '', activeIndex: 0, decorations: Decoration.none };
+
+    return {
+      query,
+      activeIndex,
+      decorations: buildFindDecorations(tr.state.doc, query, activeIndex),
+    };
+  },
+
+  provide: (field) => EditorView.decorations.from(field, (value) => value.decorations),
+});
+
+/**
  * @param {object} options
  * @param {HTMLElement} options.parent container element
  * @param {string} [options.doc] initial text
@@ -229,6 +297,7 @@ export function createEditor({
         crosshairCursor(),
         highlightActiveLine(),
         highlightSelectionMatches(),
+        findHighlightField,
         EditorView.lineWrapping,
         languageCompartment.of(languageExtension(language)),
         syntaxHighlighting(highlightStyle),
@@ -286,6 +355,41 @@ export function createEditor({
 
     openSearch() {
       openSearchPanel(view);
+    },
+
+    /**
+     * Highlights every match of `query`, with the one at `activeIndex` in the
+     * accent colour. Pass an empty query to clear.
+     */
+    setFindHighlights(query, activeIndex = 0) {
+      view.dispatch({ effects: setFindState.of({ query, activeIndex }) });
+    },
+
+    /**
+     * Replaces every case-insensitive occurrence in one transaction, so the
+     * whole replace-all is a single undo step.
+     *
+     * @returns {number} how many replacements were made
+     */
+    replaceAll(query, replacement) {
+      if (!query) return 0;
+
+      const positions = findPositions(view.state.doc.toString(), query);
+      if (!positions.length) return 0;
+
+      // One transaction for every replacement, so the whole replace-all is a
+      // single undo step rather than N of them.
+      view.dispatch({
+        changes: positions.map((position) => ({
+          from: position.from,
+          to: position.to,
+          insert: replacement,
+        })),
+        userEvent: 'input.replace',
+        scrollIntoView: true,
+      });
+
+      return positions.length;
     },
 
     undo() {
