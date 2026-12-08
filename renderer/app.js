@@ -11,6 +11,7 @@
 import { createMarkdown, renderCodeBlock, renderPlainText } from './lib/markdown.js';
 import { createEditor } from './lib/editor.js';
 import { basename, dirname } from './lib/paths.js';
+import { createFinder } from './lib/find.js';
 import { formatFor, isSupported, KIND_MARKDOWN, KIND_TEXT } from '../src/formats.js';
 import { t, resolveLanguage, resolveLocale, nextLanguageSetting } from '../src/i18n.js';
 import {
@@ -50,10 +51,12 @@ const state = {
   expanded: new Set(),
   nextTabId: 1,
   pendingConflict: null,
+  findOpen: false,
 };
 
 let editor = null;
 let markdown = null;
+let finder = null;
 let previewTimer = null;
 let cursorInfo = { line: 1, col: 1, selected: 0 };
 
@@ -83,6 +86,12 @@ const el = {
   modalActions: document.getElementById('modal-actions'),
   btnSidebar: document.getElementById('btn-sidebar'),
   btnTheme: document.getElementById('btn-theme'),
+  findbar: document.getElementById('findbar'),
+  findInput: document.getElementById('find-input'),
+  findCount: document.getElementById('find-count'),
+  findPrev: document.getElementById('find-prev'),
+  findNext: document.getElementById('find-next'),
+  findClose: document.getElementById('find-close'),
 };
 
 /* ------------------------------------------------------------------ */
@@ -281,6 +290,117 @@ function applyMode(mode) {
     if (state.settings.previewVisible === false) el.previewPane.classList.add('hidden');
     if (editor) editor.focus();
   }
+
+  // The find bar searches whichever surface is on screen; switching modes with
+  // it open has to move the search over rather than silently keep looking at a
+  // hidden pane.
+  if (state.findOpen) syncFinderContext();
+}
+
+/* ------------------------------------------------------------------ */
+/* find bar                                                            */
+/* ------------------------------------------------------------------ */
+
+function syncFinderContext() {
+  if (!finder) return;
+  finder.setContext({
+    backend: state.mode === 'preview' ? 'preview' : 'editor',
+    view: editor ? editor.view : null,
+    previewRoot: el.preview,
+  });
+}
+
+function updateFindCount(current, total) {
+  if (!el.findCount) return;
+  const noMatch = total === 0;
+  el.findCount.classList.toggle('no-match', noMatch && el.findInput.value.length > 0);
+  el.findInput.classList.toggle('no-match', noMatch && el.findInput.value.length > 0);
+
+  if (!el.findInput.value) {
+    el.findCount.textContent = '';
+    return;
+  }
+  el.findCount.textContent = noMatch
+    ? tr('find.noResults')
+    : tr('find.count', { current, total });
+}
+
+function openFind() {
+  if (!finder) return;
+  state.findOpen = true;
+  el.findbar.classList.remove('hidden');
+  syncFinderContext();
+
+  // Pre-fill from the editor selection so "find" after selecting a word just works.
+  if (state.mode !== 'preview' && editor) {
+    const selection = editor.view.state.selection.main;
+    const selected = editor.view.state.sliceDoc(selection.from, selection.to);
+    if (selected && !selected.includes('\n') && selected.length <= 120) {
+      el.findInput.value = selected;
+    }
+  }
+
+  el.findInput.focus();
+  el.findInput.select();
+  if (el.findInput.value) finder.setQuery(el.findInput.value);
+}
+
+function closeFind() {
+  if (!state.findOpen) return;
+  state.findOpen = false;
+  el.findbar.classList.add('hidden');
+  if (finder) finder.clear();
+  updateFindCount(0, 0);
+  // Give the keyboard back to whatever was focused before.
+  if (state.mode === 'preview') el.previewPane.focus();
+  else if (editor) editor.focus();
+}
+
+function stepFind(direction) {
+  if (!finder) return;
+  if (direction > 0) finder.next();
+  else finder.previous();
+}
+
+function setupFindBar() {
+  finder = createFinder({
+    onCount: (current, total) => updateFindCount(current, total),
+  });
+
+  el.findInput.addEventListener('input', () => {
+    finder.setQuery(el.findInput.value);
+  });
+
+  el.findInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      stepFind(event.shiftKey ? -1 : 1);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeFind();
+    }
+  });
+
+  el.findNext.addEventListener('click', () => stepFind(1));
+  el.findPrev.addEventListener('click', () => stepFind(-1));
+  el.findClose.addEventListener('click', () => closeFind());
+
+  // Ctrl+F works in both modes; in edit mode CodeMirror no longer claims it.
+  document.addEventListener('keydown', (event) => {
+    const isFind = (event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'f';
+    if (!isFind) return;
+    event.preventDefault();
+    openFind();
+  });
+
+  // Escape closes the bar from anywhere, unless a dialog is in front of it.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !state.findOpen) return;
+    if (!el.modalBackdrop.classList.contains('hidden')) return;
+    if (!el.banner.classList.contains('hidden')) return;
+    event.preventDefault();
+    closeFind();
+  });
 }
 
 function toggleMode() {
@@ -360,6 +480,9 @@ function showContextMenu(x, y) {
     node.type = 'button';
     node.className = 'context-menu-item';
     node.setAttribute('role', 'menuitem');
+    // Exposed for the probe/screenshot harness, which drives the menu the same
+    // way a user would instead of reaching into app state.
+    if (item.id) node.dataset.action = item.id;
     node.disabled = Boolean(item.disabled);
 
     const label = document.createElement('span');
@@ -597,6 +720,10 @@ function renderPreview() {
   // Lets the stylesheet drop the prose typography for non-markdown files.
   el.preview.dataset.kind = format.kind;
   el.preview.replaceChildren(fragment);
+
+  // The rendered DOM was just replaced, so any highlight ranges the find bar
+  // holds now point at detached nodes.
+  if (state.findOpen && state.mode === 'preview') finder.refresh();
 }
 
 function schedulePreview() {
@@ -932,7 +1059,7 @@ async function handleMenuAction({ action, locale }) {
       editor.redo();
       break;
     case 'find':
-      editor.openSearch();
+      openFind();
       break;
     case 'toggle-mode':
       toggleMode();
@@ -1209,6 +1336,7 @@ async function boot() {
   });
 
   setupSplitter();
+  setupFindBar();
 
   // Right-click is the only chrome in reading mode, so it has to work anywhere.
   document.addEventListener('contextmenu', (event) => {

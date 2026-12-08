@@ -1,6 +1,6 @@
 {
   "name": "peek",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Local Markdown and text file reader/editor for Windows, built on Electron + CodeMirror 6 + markdown-it",
   "keywords": [
@@ -33,7 +33,7 @@
     "prestart": "node scripts/build-renderer.js",
     "pretest": "node scripts/build-renderer.js",
     "start": "electron .",
-    "test": "node test/no-chinese-comments.js && node test/i18n.js && node test/encoding.js && node test/formats.js && node test/files.js && node test/markdown.js && node test/renderer.js && node test/menu-model.js && node test/wiring.js && node test/e2e.js",
+    "test": "node test/no-chinese-comments.js && node test/i18n.js && node test/encoding.js && node test/formats.js && node test/files.js && node test/markdown.js && node test/renderer.js && node test/find.js && node test/menu-model.js && node test/wiring.js && node test/e2e.js",
     "test:rules": "node test/no-chinese-comments.js",
     "test:i18n": "node test/i18n.js",
     "test:encoding": "node test/encoding.js",
@@ -42,7 +42,8 @@
     "smoke": "electron . --smoke",
     "predist": "node scripts/build-renderer.js && node scripts/build-nsis-include.js",
     "dist": "electron-builder --win --config electron-builder.config.js",
-    "dist:dir": "electron-builder --win --dir --config electron-builder.config.js"
+    "dist:dir": "electron-builder --win --dir --config electron-builder.config.js",
+    "test:find": "node test/find.js"
   },
   "dependencies": {},
   "devDependencies": {

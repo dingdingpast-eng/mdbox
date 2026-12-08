@@ -301,7 +301,7 @@ Windows 11 22H2 之后还有第二份记录 `UserChoiceLatest`（含 `ProgId` �
 | `Ctrl+Shift+E` | 编辑模式下隐藏/显示预览栏 |
 | `Ctrl+B` | 切换侧栏 |
 | `Ctrl+Shift+T` | 切换主题 |
-| `Ctrl+F` | 在编辑器内查找 |
+| `Ctrl+F` | 查找（阅读/编辑模式都可，Esc 关闭） |
 
 ## 为什么是自己写的
 

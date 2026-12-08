@@ -237,7 +237,10 @@ export function createEditor({
         keymap.of([
           ...closeBracketsKeymap,
           ...defaultKeymap,
-          ...searchKeymap,
+          // Mod-f is dropped from the search keymap: the app owns Ctrl+F and
+          // opens its own find bar, which also works in reading mode where this
+          // editor is hidden. Leaving the binding in would swallow the key.
+          ...searchKeymap.filter((binding) => binding.key !== 'Mod-f'),
           ...historyKeymap,
           ...foldKeymap,
           indentWithTab,

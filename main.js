@@ -110,6 +110,12 @@ const SCREENSHOT_PATH = shotFlag !== -1 ? process.argv[shotFlag + 1] : null;
 const evalFlag = process.argv.indexOf('--eval');
 const PRE_SHOT_SCRIPT = evalFlag !== -1 ? process.argv[evalFlag + 1] : null;
 
+// Same thing, but read from a file. Passing a non-trivial script through argv
+// means fighting the shell's quoting rules on every platform; a file does not
+// have that problem.
+const probeFlag = process.argv.indexOf('--probe-file');
+const PROBE_FILE = probeFlag !== -1 ? process.argv[probeFlag + 1] : null;
+
 /**
  * The custom scheme has to be declared before the app is ready; Electron throws
  * otherwise. Marking it standard+secure lets fetch() and normal URL parsing work
@@ -188,7 +194,7 @@ let pendingOpenPath = null;
 let allowClose = false;
 
 /** Flags that consume the next argument, so it must not be treated as a file. */
-const FLAGS_WITH_VALUE = new Set(['--screenshot', '--eval']);
+const FLAGS_WITH_VALUE = new Set(['--screenshot', '--eval', '--probe-file']);
 
 function fileFromArgv(argv) {
   // Skip the executable and every flag, including the value of flags that take
@@ -774,6 +780,12 @@ if (!gotLock) {
             if (PRE_SHOT_SCRIPT) {
               const probe = await win.webContents.executeJavaScript(PRE_SHOT_SCRIPT);
               bootLog(`eval -> ${JSON.stringify(probe)}`);
+              await new Promise((resolve) => setTimeout(resolve, 350));
+            }
+            if (PROBE_FILE) {
+              const source = fs.readFileSync(PROBE_FILE, 'utf8');
+              const probe = await win.webContents.executeJavaScript(source);
+              bootLog(`probe -> ${JSON.stringify(probe)}`);
               await new Promise((resolve) => setTimeout(resolve, 350));
             }
             const image = await win.webContents.capturePage();

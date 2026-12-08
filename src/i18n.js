@@ -43,6 +43,13 @@ const MESSAGES = {
     'menu.edit.selectAll': '全选',
     'menu.edit.find': '查找',
 
+    'find.placeholder': '查找',
+    'find.noResults': '无结果',
+    'find.count': '{current}/{total}',
+    'find.previous': '上一个 (Shift+Enter)',
+    'find.next': '下一个 (Enter)',
+    'find.close': '关闭 (Esc)',
+
     'menu.view': '视图',
     'menu.view.toggleMode': '阅读模式 / 编辑模式',
     'menu.view.toggleSidebar': '切换侧栏',
@@ -225,6 +232,13 @@ const MESSAGES = {
     'menu.edit.paste': 'Paste',
     'menu.edit.selectAll': 'Select All',
     'menu.edit.find': 'Find',
+
+    'find.placeholder': 'Find',
+    'find.noResults': 'No results',
+    'find.count': '{current}/{total}',
+    'find.previous': 'Previous (Shift+Enter)',
+    'find.next': 'Next (Enter)',
+    'find.close': 'Close (Esc)',
 
     'menu.view': 'View',
     'menu.view.toggleMode': 'Reading Mode / Edit Mode',

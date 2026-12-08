@@ -71,6 +71,28 @@
 
       <div id="tabbar" role="tablist"></div>
 
+      <!--
+        Find bar. Floats over the content area instead of taking a row of its own,
+        so opening it does not reflow the document being read.
+      -->
+      <div id="findbar" class="findbar hidden" role="search">
+        <input
+          id="find-input"
+          class="find-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="查找"
+          aria-label="查找"
+          data-i18n-placeholder="find.placeholder"
+          data-i18n-aria-label="find.placeholder"
+        />
+        <span id="find-count" class="find-count" aria-live="polite"></span>
+        <button id="find-prev" class="icon-button find-button" title="上一个 (Shift+Enter)" data-i18n-title="find.previous" aria-label="上一个">↑</button>
+        <button id="find-next" class="icon-button find-button" title="下一个 (Enter)" data-i18n-title="find.next" aria-label="下一个">↓</button>
+        <button id="find-close" class="icon-button find-button" title="关闭 (Esc)" data-i18n-title="find.close" aria-label="关闭">×</button>
+      </div>
+
       <div id="banner" class="banner hidden" role="alert">
         <span id="banner-text"></span>
         <span class="banner-actions">
