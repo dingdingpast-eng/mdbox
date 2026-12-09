@@ -9,7 +9,7 @@
 一个**本地文本文件阅读器 + 编辑器**：双击文件直接进入干净的阅读视图，右键出菜单，
 需要改内容时再切到分屏编辑器。完全离线，不登录、不联网、不建笔记库。
 
-**202 个扩展名 + 30 个整文件名**，一个程序通吃：Markdown 渲染、代码语法高亮、
+**202 个扩展名 + 31 个整文件名**，一个程序通吃：Markdown 渲染、代码语法高亮、
 纯文本原样显示。界面支持**中英文切换**（跟随系统）。
 
 技术栈：**Electron 45 + CodeMirror 6 + markdown-it + DOMPurify + highlight.js**，
@@ -75,7 +75,7 @@
 
 ```powershell
 git clone https://github.com/dingdingpast-eng/yuncai-notetool.git
-cd ycnt
+cd yuncai-notetool
 pnpm install      # 顺带下载 Electron 二进制，约 120MB
 .\start.cmd       # 首次运行；之后双击 ycnt.vbs 即可
 ```
@@ -173,7 +173,7 @@ set-default.cmd unset      :: 撤销，恢复原关联
 
 ## 支持的格式
 
-**202 个扩展名 + 30 个整文件名**，按显示方式分三类 —— 把 `.json` 当 Markdown 渲染会变成
+**202 个扩展名 + 31 个整文件名**，按显示方式分三类 —— 把 `.json` 当 Markdown 渲染会变成
 一坨散文，所以代码类文件走代码高亮，纯文本保留原始空白：
 
 | 类别 | 覆盖 | 显示方式 |
