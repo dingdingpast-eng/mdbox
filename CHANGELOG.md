@@ -42,7 +42,8 @@
 
 ## [0.2.0] - 2026-12-08
 
-项目更名为 **peek**（原 mdbox）。`peek` = 看一眼，正好对应"双击就开、干净地看"的定位。
+项目更名为 **ycnt**（原 mdbox）。当时取的名字是 `peek`（"看一眼"），对应"双击就开、干净地看"的定位；
+0.3.0 起产品名改为 `yuncai-notetool`，`ycnt` 作为简称保留。
 
 ### 新增
 
@@ -60,13 +61,13 @@
 ### 变更
 
 - 数据目录、环境变量、`mdimg://` 协议、ProgID 全部随更名迁移
-  （`PEEK_USER_DATA`、`peekimg://`、`peek.Markdown` / `peek.Text` / `peek.Code`）
+  （`YCNT_USER_DATA`、`ycntimg://`、`ycnt.Markdown` / `ycnt.Text` / `ycnt.Code`）
 - 不绑定默认程序的范围扩大：`.cmd` `.bat` `.vbs` `.wsf` `.reg` `.pyw`
   `.html` `.htm` `.xhtml` `.svg` —— 前一组双击会**执行**，后一组属于浏览器/看图器
 
 ### 修复
 
-- 打包版数据目录：安装到 `Program Files` 后应用目录只读，现在改用 `%APPDATA%\peek`
+- 打包版数据目录：安装到 `Program Files` 后应用目录只读，现在改用 `%APPDATA%\ycnt`
 - 卸载时残留文件关联：electron-builder 只删 ProgID 键、不清扩展名默认值，
   现在由生成的 NSIS 脚本逐个清理
 - `.ps1` 编辑后丢失 UTF-8 BOM 会让 PowerShell 5.1 解析失败，已由 `test/encoding.js` 守住

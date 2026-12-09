@@ -960,12 +960,12 @@ button:disabled {
 
 /* Match highlighting through the CSS Custom Highlight API: the rendered
    markdown is never mutated, so highlights cannot fight the renderer. */
-::highlight(peek-find) {
+::highlight(ycnt-find) {
   background-color: var(--selection-match);
   color: inherit;
 }
 
-::highlight(peek-find-active) {
+::highlight(ycnt-find-active) {
   background-color: var(--accent);
   color: #ffffff;
 }
@@ -973,12 +973,12 @@ button:disabled {
 /* Editor-side match highlighting. Decoration.mark puts the class on a span
    wrapping the match, so the colour has to be set here rather than through the
    ::highlight pseudo-elements used by reading mode. */
-.cm-peek-find {
+.cm-ycnt-find {
   background-color: var(--selection-match);
   border-radius: 2px;
 }
 
-.cm-peek-find-active {
+.cm-ycnt-find-active {
   background-color: var(--accent);
   color: #ffffff;
   border-radius: 2px;

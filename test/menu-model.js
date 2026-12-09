@@ -14,7 +14,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
-const outfile = path.join(os.tmpdir(), `peek-menu-test-${process.pid}.cjs`);
+const outfile = path.join(os.tmpdir(), `ycnt-menu-test-${process.pid}.cjs`);
 
 const { t, LOCALES, languageLabel, nextLanguageSetting } = require(path.join(root, 'src', 'i18n.js'));
 

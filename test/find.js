@@ -14,7 +14,7 @@ const esbuild = require('esbuild');
 const { JSDOM } = require('jsdom');
 
 const root = path.resolve(__dirname, '..');
-const outfile = path.join(os.tmpdir(), `peek-find-test-${process.pid}.cjs`);
+const outfile = path.join(os.tmpdir(), `ycnt-find-test-${process.pid}.cjs`);
 
 let failures = 0;
 

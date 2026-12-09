@@ -55,7 +55,7 @@ jobs:
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: peek-installer
+          name: ycnt-installer
           path: |
             dist/*.exe
             dist/*.blockmap
@@ -72,9 +72,9 @@ jobs:
             dist/*.blockmap
           generate_release_notes: true
           body: |
-            Windows 安装包（x64）：下载 `peek-*-setup.exe` 运行即可，**不需要管理员权限**
+            Windows 安装包（x64）：下载 `ycnt-*-setup.exe` 运行即可，**不需要管理员权限**
             （按当前用户安装）。
 
             安装程序会注册 `.md` / `.txt` / `.json` 等常见文本格式的「打开方式」。
             如果某个扩展名之前被你手动指定过其它程序，Windows 会保留你的选择，
-            需要右键该文件 → 打开方式 → 选择 peek 并勾选「始终使用」。
+            需要右键该文件 → 打开方式 → 选择 ycnt 并勾选「始终使用」。

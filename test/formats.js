@@ -122,8 +122,8 @@ check('关联分组非空', groups.length > 0);
 const groupKinds = groups.map((group) => group.kind);
 check('每个 kind 一个 ProgID', new Set(groupKinds).size === groups.length);
 check(
-  'ProgID 命名是 peek.<Kind>',
-  groups.every((group) => /^peek\.[A-Z][a-z]+$/.test(group.progId)),
+  'ProgID 命名是 ycnt.<Kind>',
+  groups.every((group) => /^ycnt\.[A-Z][a-z]+$/.test(group.progId)),
 );
 check(
   '分组内的扩展名 kind 与分组一致',

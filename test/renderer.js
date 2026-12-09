@@ -17,7 +17,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 
 const root = path.resolve(__dirname, '..');
-const outfile = path.join(os.tmpdir(), `peek-paths-test-${process.pid}.cjs`);
+const outfile = path.join(os.tmpdir(), `ycnt-paths-test-${process.pid}.cjs`);
 
 let failures = 0;
 
@@ -117,7 +117,7 @@ try {
   /* 5. imageUrl: pass-through sources                                */
   /* ---------------------------------------------------------------- */
 
-  check('IMAGE_SCHEME 为 peekimg', IMAGE_SCHEME === 'peekimg');
+  check('IMAGE_SCHEME 为 ycntimg', IMAGE_SCHEME === 'ycntimg');
   check('https 图片返回 null（不接管）', imageUrl('C:\\docs\\a.md', 'https://a/b.png') === null);
   check(
     'data: 图片返回 null（不接管）',
@@ -132,9 +132,9 @@ try {
   /* ---------------------------------------------------------------- */
 
   const relative = imageUrl('C:\\docs\\a.md', 'img/p.png');
-  check('相对图片生成 peekimg://local/ URL', typeof relative === 'string' && relative.startsWith('peekimg://local/'));
+  check('相对图片生成 ycntimg://local/ URL', typeof relative === 'string' && relative.startsWith('ycntimg://local/'));
 
-  const key = relative.slice('peekimg://local/'.length);
+  const key = relative.slice('ycntimg://local/'.length);
   const decoded = Buffer.from(key, 'base64url').toString('utf8');
   check('base64url 解码得到解析后的绝对路径', decoded === 'C:\\docs\\img\\p.png');
 
@@ -146,7 +146,7 @@ try {
   check('encodeKey 输出 base64url（无 + / =）', !/[+/=]/.test(encodeKey('C:\\目录\\a b.png')));
 
   const parentRelative = imageUrl('C:\\docs\\sub\\a.md', '../img/x.png');
-  const parentDecoded = Buffer.from(parentRelative.slice('peekimg://local/'.length), 'base64url').toString('utf8');
+  const parentDecoded = Buffer.from(parentRelative.slice('ycntimg://local/'.length), 'base64url').toString('utf8');
   check('../ 相对图片解析正确', parentDecoded === 'C:\\docs\\img\\x.png');
 
   /* ---------------------------------------------------------------- */
@@ -156,10 +156,10 @@ try {
   // UNC paths work today, which is what makes the drive-letter case below look
   // like an oversight rather than a deliberate choice.
   const unc = imageUrl('C:\\docs\\a.md', '\\\\srv\\share\\p.png');
-  check('UNC 绝对路径被接管', typeof unc === 'string' && unc.startsWith('peekimg://local/'));
+  check('UNC 绝对路径被接管', typeof unc === 'string' && unc.startsWith('ycntimg://local/'));
   check(
     'UNC 绝对路径保持原样',
-    Buffer.from(unc.slice('peekimg://local/'.length), 'base64url').toString('utf8') === '\\\\srv\\share\\p.png',
+    Buffer.from(unc.slice('ycntimg://local/'.length), 'base64url').toString('utf8') === '\\\\srv\\share\\p.png',
   );
 
   // A drive-letter path is an absolute path, not a URI with a "C:" scheme.

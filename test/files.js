@@ -43,7 +43,7 @@ const SAMPLE = '# 标题\n\n中文内容 mixed with ASCII.\n';
 // decoder is under test here.
 const GBK_ZHONGWEN_CESHI = [0xd6, 0xd0, 0xce, 0xc4, 0xb2, 0xe2, 0xca, 0xd4];
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'peek-files-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ycnt-files-'));
 
 /** UTF-16BE bytes for a string (Node only encodes LE natively). */
 function utf16beBytes(text) {

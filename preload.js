@@ -56,7 +56,7 @@ function forwardDroppedFiles(callback) {
   };
 }
 
-contextBridge.exposeInMainWorld('peek', {
+contextBridge.exposeInMainWorld('ycnt', {
   version: '0.1.0',
 
   // settings

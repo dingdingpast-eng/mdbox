@@ -197,7 +197,7 @@ function buildFindDecorations(doc, query, activeIndex) {
     builder.add(
       position.from,
       position.to,
-      Decoration.mark({ class: index === activeIndex ? 'cm-peek-find-active' : 'cm-peek-find' }),
+      Decoration.mark({ class: index === activeIndex ? 'cm-ycnt-find-active' : 'cm-ycnt-find' }),
     );
   });
 

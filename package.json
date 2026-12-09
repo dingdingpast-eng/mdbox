@@ -1,5 +1,5 @@
 {
-  "name": "peek",
+  "name": "yuncai-notetool",
   "version": "0.2.2",
   "private": true,
   "description": "Local Markdown and text file reader/editor for Windows, built on Electron + CodeMirror 6 + markdown-it",
@@ -16,12 +16,12 @@
   "author": "涂岳俊 <dingdingpast@outlook.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dingdingpast-eng/peek.git"
+    "url": "git+https://github.com/dingdingpast-eng/yuncai-notetool.git"
   },
   "bugs": {
-    "url": "https://github.com/dingdingpast-eng/peek/issues"
+    "url": "https://github.com/dingdingpast-eng/yuncai-notetool/issues"
   },
-  "homepage": "https://github.com/dingdingpast-eng/peek#readme",
+  "homepage": "https://github.com/dingdingpast-eng/yuncai-notetool#readme",
   "main": "main.js",
   "engines": {
     "node": ">=20"

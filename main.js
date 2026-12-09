@@ -29,8 +29,8 @@ const os = require('node:os');
 function pickBootLogPath() {
   const candidates = [
     path.join(__dirname, '.cache', 'boot.log'),
-    process.env.APPDATA ? path.join(process.env.APPDATA, 'peek', 'boot.log') : null,
-    path.join(os.tmpdir(), 'peek-boot.log'),
+    process.env.APPDATA ? path.join(process.env.APPDATA, 'ycnt', 'boot.log') : null,
+    path.join(os.tmpdir(), 'ycnt-boot.log'),
   ].filter(Boolean);
 
   for (const candidate of candidates) {
@@ -130,7 +130,7 @@ protocol.registerSchemesAsPrivileged([
 
 function setupDataDir() {
   // The single-instance lock is keyed on the userData directory, so tests get
-  // their own so that a running peek window cannot swallow the test instance.
+  // their own so that a running ycnt window cannot swallow the test instance.
   const isTest = IS_E2E || IS_SMOKE;
   const dir = resolveDataDir({
     appDir: __dirname,
@@ -138,7 +138,7 @@ function setupDataDir() {
     // only usable location there. A dev checkout keeps its data in the project.
     defaultDir: app.getPath('userData'),
     preferAppDir: !app.isPackaged,
-    envVar: isTest ? 'PEEK_TEST_USER_DATA' : 'PEEK_USER_DATA',
+    envVar: isTest ? 'YCNT_TEST_USER_DATA' : 'YCNT_USER_DATA',
     subdir: isTest ? 'test-userdata' : 'userdata',
     setPath: (chosen) => app.setPath('userData', chosen),
   });
@@ -236,7 +236,7 @@ function createWindow() {
     minHeight: 480,
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1f22' : '#ffffff',
-    title: 'peek',
+    title: 'ycnt',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -657,7 +657,7 @@ if (!gotLock) {
             const snapshot = () => {
               const preview = document.getElementById('preview');
               return {
-                bridge: Boolean(window.peek && window.peek.version),
+                bridge: Boolean(window.ycnt && window.ycnt.version),
                 tabs: document.querySelectorAll('#tabbar .tab').length,
                 headings: preview ? preview.querySelectorAll('h1, h2, h3').length : 0,
                 tables: preview ? preview.querySelectorAll('table').length : 0,
@@ -691,7 +691,7 @@ if (!gotLock) {
       // the only test that proves the renderer -> IPC -> filesystem chain works
       // in the actual app rather than in a jsdom stand-in.
       win.webContents.once('did-finish-load', async () => {
-        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'peek-e2e-'));
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ycnt-e2e-'));
         const target = path.join(tmpDir, 'sample.md');
         try {
           const report = await win.webContents.executeJavaScript(`(async () => {
@@ -700,50 +700,50 @@ if (!gotLock) {
             const checks = [];
             const check = (label, ok) => checks.push({ label, ok: Boolean(ok) });
 
-            const written = await window.peek.writeFile({
+            const written = await window.ycnt.writeFile({
               path: target, text: '# 标题\\n\\n正文 **粗体**', encoding: 'utf-8', newline: 'lf',
             });
             check('writeFile 返回 utf-8', written && written.encoding === 'utf-8');
 
-            const read = await window.peek.readFile(target);
+            const read = await window.ycnt.readFile(target);
             check('readFile 读回正文', read && read.text.includes('正文'));
             check('readFile 记录换行风格', read && read.newline === 'lf');
 
-            const stat = await window.peek.statFile(target);
+            const stat = await window.ycnt.statFile(target);
             check('statFile 文件存在', stat.exists === true && stat.size > 0);
 
-            const missing = await window.peek.statFile(target + '.nope');
+            const missing = await window.ycnt.statFile(target + '.nope');
             check('statFile 不存在时不抛错', missing.exists === false);
 
-            const listing = await window.peek.listDir(dir);
+            const listing = await window.ycnt.listDir(dir);
             check('listDir 找到文件', listing.entries.some((e) => e.name === 'sample.md'));
 
-            const meta = await window.peek.pathMeta(target);
+            const meta = await window.ycnt.pathMeta(target);
             check('pathMeta 解析文件名', meta.base === 'sample.md');
             check('pathMeta 解析目录', meta.dir === dir);
 
-            const before = await window.peek.getSettings();
+            const before = await window.ycnt.getSettings();
             const probe = before.theme === 'dark' ? 'light' : 'dark';
-            const after = await window.peek.setSettings({ theme: probe });
+            const after = await window.ycnt.setSettings({ theme: probe });
             check('setSettings 生效', after.theme === probe);
-            await window.peek.setSettings({ theme: before.theme });
+            await window.ycnt.setSettings({ theme: before.theme });
 
             // Language goes through the same settings channel; the round trip
             // proves the value survives and that main can report its locale.
-            const localeInfo = await window.peek.getLocale();
+            const localeInfo = await window.ycnt.getLocale();
             check('getLocale 返回受支持的语言', ['zh-CN', 'en'].includes(localeInfo.locale));
-            const langBefore = (await window.peek.getSettings()).language;
-            const langAfter = (await window.peek.setSettings({ language: 'en' })).language;
+            const langBefore = (await window.ycnt.getSettings()).language;
+            const langAfter = (await window.ycnt.setSettings({ language: 'en' })).language;
             check('语言设置可以持久化', langAfter === 'en');
-            const restored = (await window.peek.setSettings({ language: langBefore }));
+            const restored = (await window.ycnt.setSettings({ language: langBefore }));
             check('语言设置可以还原', restored.language === langBefore);
 
-            const startup = await window.peek.getStartupFile();
+            const startup = await window.ycnt.getStartupFile();
             check('e2e 模式没有启动文件', startup === null);
 
-            await window.peek.writeClipboard('peek 剪贴板');
-            const clip = await window.peek.readClipboard();
-            check('剪贴板写入后能读回', clip === 'peek 剪贴板');
+            await window.ycnt.writeClipboard('ycnt 剪贴板');
+            const clip = await window.ycnt.readClipboard();
+            check('剪贴板写入后能读回', clip === 'ycnt 剪贴板');
 
             const mode = document.getElementById('app').dataset.mode;
             check('无文件启动时是编辑模式', mode === 'edit');

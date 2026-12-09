@@ -133,8 +133,8 @@ export function createFinder({ onCount, onQueryChange, onHighlight } = {}) {
   /** Clears every highlight this module has applied. */
   function clearHighlights() {
     if (typeof CSS !== 'undefined' && CSS.highlights) {
-      CSS.highlights.delete('peek-find');
-      CSS.highlights.delete('peek-find-active');
+      CSS.highlights.delete('ycnt-find');
+      CSS.highlights.delete('ycnt-find-active');
     }
   }
 
@@ -153,9 +153,9 @@ export function createFinder({ onCount, onQueryChange, onHighlight } = {}) {
     if (!HighlightCtor) return;
 
     try {
-      CSS.highlights.set('peek-find', new HighlightCtor(...ranges));
+      CSS.highlights.set('ycnt-find', new HighlightCtor(...ranges));
       const active = ranges[index];
-      if (active) CSS.highlights.set('peek-find-active', new HighlightCtor(active));
+      if (active) CSS.highlights.set('ycnt-find-active', new HighlightCtor(active));
     } catch {
       // Ranges can go stale if the document changed underneath us; the next
       // search recomputes them.

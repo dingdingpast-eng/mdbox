@@ -5,7 +5,7 @@
 // extension list lives only in src/formats.js.
 //
 // Output: JSON on stdout, one object:
-//   { "progIds": [ { "progId": "peek.Markdown", "kind": "markdown",
+//   { "progIds": [ { "progId": "ycnt.Markdown", "kind": "markdown",
 //                    "extensions": [".md", ".markdown"] } ] }
 
 const formats = require('../src/formats');

@@ -3,10 +3,10 @@
  *
  * The renderer cannot use node:path, so the small amount of path logic it needs
  * lives here. It mirrors the absolute-path rules in src/images.js, which is what
- * the main process uses when serving the peekimg:// scheme.
+ * the main process uses when serving the ycntimg:// scheme.
  */
 
-const IMAGE_SCHEME = 'peekimg';
+const IMAGE_SCHEME = 'ycntimg';
 const IMAGE_HOST = 'local';
 
 // Anything with a scheme, or protocol-relative, is already loadable.
@@ -62,7 +62,7 @@ function isAbsolutePath(value) {
 }
 
 /**
- * Turns a markdown image reference into an peekimg:// URL.
+ * Turns a markdown image reference into an ycntimg:// URL.
  *
  * @param {string} docPath absolute path of the markdown file
  * @param {string} src the raw src attribute

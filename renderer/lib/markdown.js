@@ -2,7 +2,7 @@
  * Markdown rendering pipeline.
  *
  * Order is deliberate: markdown-it renders, DOMPurify strips anything dangerous,
- * and only then are image sources rewritten to peekimg:// URLs. Sanitizing after
+ * and only then are image sources rewritten to ycntimg:// URLs. Sanitizing after
  * the rewrite would make DOMPurify judge the custom scheme, and doing it before
  * keeps relative paths in their original form for the resolver.
  */
@@ -153,12 +153,12 @@ const ALIASES = {
 };
 
 const PURIFY_CONFIG = {
-  // Mirrors DOMPurify's default allowlist with peekimg:/file: added and Windows
+  // Mirrors DOMPurify's default allowlist with ycntimg:/file: added and Windows
   // drive paths accepted. The hyphen inside the character class MUST be escaped:
   // written as ".-:" it becomes a range 0x2E-0x3A, which silently swallows "/"
   // and makes every relative image in a subdirectory (images/foo.png) fail.
   ALLOWED_URI_REGEXP:
-    /^(?:(?:https?|mailto|tel|ftp|file|peekimg|data):|[a-zA-Z]:[\\/]|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+    /^(?:(?:https?|mailto|tel|ftp|file|ycntimg|data):|[a-zA-Z]:[\\/]|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
   ADD_ATTR: ['target', 'rel'],
 };
 

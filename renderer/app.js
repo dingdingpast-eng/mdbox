@@ -2,7 +2,7 @@
  * Renderer entry point.
  *
  * Owns all UI state: tabs, the folder tree, the preview, and the save/conflict
- * flows. Filesystem access goes exclusively through window.peek (preload).
+ * flows. Filesystem access goes exclusively through window.ycnt (preload).
  *
  * Every user-facing string goes through tr(), so switching the language only
  * needs a re-render of the current state instead of a page reload.
@@ -22,7 +22,7 @@ import {
   FONT_DEFAULT,
 } from './lib/menu-model.js';
 
-const api = window.peek;
+const api = window.ycnt;
 
 const state = {
   settings: {
@@ -653,11 +653,11 @@ function updateTitle() {
   const tab = activeTab();
   if (!tab) {
     el.docTitle.textContent = tr('status.noFile');
-    document.title = 'peek';
+    document.title = 'ycnt';
     return;
   }
   el.docTitle.textContent = tab.path || tr('tab.unsavedTitle', { name: tabTitle(tab) });
-  document.title = `${tab.dirty ? '• ' : ''}${tabTitle(tab)} — peek`;
+  document.title = `${tab.dirty ? '• ' : ''}${tabTitle(tab)} — ycnt`;
 }
 
 async function activateTab(id) {

@@ -1,6 +1,6 @@
 @echo off
 rem ===========================================================
-rem  Register peek as the handler for .md / .markdown files.
+rem  Register ycnt as the handler for .md / .markdown files.
 rem  (ASCII only - cmd.exe reads .cmd as ANSI/GBK on Chinese
 rem  Windows, so non-ASCII here would corrupt parsing.)
 rem

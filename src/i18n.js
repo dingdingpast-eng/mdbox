@@ -68,7 +68,7 @@ const MESSAGES = {
     'menu.view.fullscreen': '全屏',
 
     'menu.help': '帮助',
-    'menu.help.about': '关于 peek',
+    'menu.help.about': '关于 ycnt',
 
     /* ---------------- language and theme names ---------------- */
     'language.system': '跟随系统',
@@ -160,11 +160,11 @@ const MESSAGES = {
     'modal.quitDiscard': '直接退出',
     'modal.quitSave': '保存并退出',
     'modal.ok': '好',
-    'modal.aboutTitle': '关于 peek',
+    'modal.aboutTitle': '关于 ycnt',
     'modal.aboutMessage': '版本 {version}\nElectron {electron}\nChromium {chrome}\n数据目录 {dataDir}',
 
     /* ---------------- preload failure ---------------- */
-    'bridge.missing': '预加载脚本未就绪：window.peek 不存在。请用 start.cmd debug 查看 Electron 报错。',
+    'bridge.missing': '预加载脚本未就绪：window.ycnt 不存在。请用 start.cmd debug 查看 Electron 报错。',
 
     /* ---------------- right-click menu ---------------- */
     'menu.context.editThisFile': '编辑此文件',
@@ -185,10 +185,10 @@ const MESSAGES = {
     'menu.context.language': '语言：{language}',
     'menu.context.closeTab': '关闭当前标签页',
     'menu.context.closeWindow': '关闭窗口',
-    'menu.context.about': '关于 peek',
+    'menu.context.about': '关于 ycnt',
 
     /* ---------------- welcome document (markdown) ---------------- */
-    'doc.welcome': `# 欢迎使用 peek
+    'doc.welcome': `# 欢迎使用 ycnt
 
 一个本地 Markdown 预览与编辑器。
 
@@ -262,7 +262,7 @@ const MESSAGES = {
     'menu.view.fullscreen': 'Full Screen',
 
     'menu.help': 'Help',
-    'menu.help.about': 'About peek',
+    'menu.help.about': 'About ycnt',
 
     /* ---------------- language and theme names ---------------- */
     'language.system': 'Follow System',
@@ -354,12 +354,12 @@ const MESSAGES = {
     'modal.quitDiscard': 'Quit anyway',
     'modal.quitSave': 'Save and quit',
     'modal.ok': 'OK',
-    'modal.aboutTitle': 'About peek',
+    'modal.aboutTitle': 'About ycnt',
     'modal.aboutMessage': 'Version {version}\nElectron {electron}\nChromium {chrome}\nData folder {dataDir}',
 
     /* ---------------- preload failure ---------------- */
     'bridge.missing':
-      'The preload script is not ready: window.peek is missing. Run start.cmd debug to see the Electron error.',
+      'The preload script is not ready: window.ycnt is missing. Run start.cmd debug to see the Electron error.',
 
     /* ---------------- right-click menu ---------------- */
     'menu.context.editThisFile': 'Edit this file',
@@ -380,10 +380,10 @@ const MESSAGES = {
     'menu.context.language': 'Language: {language}',
     'menu.context.closeTab': 'Close current tab',
     'menu.context.closeWindow': 'Close window',
-    'menu.context.about': 'About peek',
+    'menu.context.about': 'About ycnt',
 
     /* ---------------- welcome document (markdown) ---------------- */
-    'doc.welcome': `# Welcome to peek
+    'doc.welcome': `# Welcome to ycnt
 
 A local Markdown previewer and editor.
 

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   test:
     name: Test (Windows)
-    # peek is a Windows-first Electron app: the launchers, the file-association
+    # ycnt is a Windows-first Electron app: the launchers, the file-association
     # script and several tests are Windows specific, so that is where it runs.
     runs-on: windows-latest
 

@@ -532,7 +532,7 @@ function associationGroups() {
 
   for (const format of FORMATS) {
     if (!format.associate) continue;
-    const progId = `peek.${format.kind[0].toUpperCase()}${format.kind.slice(1)}`;
+    const progId = `ycnt.${format.kind[0].toUpperCase()}${format.kind.slice(1)}`;
     if (!groups.has(progId)) {
       groups.set(progId, { progId, kind: format.kind, extensions: [] });
     }
