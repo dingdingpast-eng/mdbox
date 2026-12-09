@@ -4,6 +4,7 @@
 // editor mode it gets, and whether Windows may bind it as a default handler.
 // All three are covered here, plus the invariants the rest of the app assumes.
 
+const fs = require('node:fs');
 const path = require('node:path');
 const formats = require('../src/formats');
 
@@ -182,6 +183,62 @@ if (printed) {
       JSON.stringify(groups.map((g) => g.extensions)),
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* 9. Every hljs id must actually be registered in the renderer       */
+/* ------------------------------------------------------------------ */
+
+// A typo in an hljs id does not throw: markdown.js falls back to an uncoloured
+// block, so the only symptom is a file that quietly loses its syntax colours.
+// Nothing else in the suite notices, which is why this cross-checks the table
+// against the languages renderer/lib/markdown.js really registers.
+
+function collect(text, regex) {
+  const found = [];
+  let match;
+  while ((match = regex.exec(text)) !== null) found.push(match[1]);
+  return found;
+}
+
+const markdownSrc = fs.readFileSync(path.join(root, 'renderer', 'lib', 'markdown.js'), 'utf8');
+
+// The LANGUAGES map holds no nested braces, so the first closing brace at the
+// start of a line ends it.
+const languagesBlock = markdownSrc.split('const LANGUAGES = {')[1];
+const registered = languagesBlock
+  ? new Set(collect(languagesBlock.split(/\r?\n\};/)[0], /^\s*([A-Za-z_$][\w$]*)\s*[,:]/gm))
+  : new Set();
+
+// Guards against the split above silently yielding nothing after a reformat.
+check(`能从 markdown.js 解析出已注册语言（实际 ${registered.size} 个）`, registered.size >= 40);
+
+const usedHljs = Array.from(new Set(formats.FORMATS.map((f) => f.hljs).filter(Boolean)));
+const unregistered = usedHljs.filter((id) => !registered.has(id));
+check(
+  `格式表里的 hljs id 都已在 markdown.js 注册（缺失：${unregistered.length ? unregistered.join(', ') : '(none)'}）`,
+  unregistered.length === 0,
+);
+
+// Fenced code blocks in markdown go through ALIASES too, so a stale alias
+// target degrades the same silent way.
+const aliasesBlock = markdownSrc.split('const ALIASES = {')[1];
+const aliasTargets = aliasesBlock
+  ? collect(aliasesBlock.split(/\r?\n\};/)[0], /^\s*'?[\w+-]+'?\s*:\s*'([^']+)'/gm)
+  : [];
+check(`能从 markdown.js 解析出别名（实际 ${aliasTargets.length} 个）`, aliasTargets.length >= 10);
+
+const staleAliases = Array.from(new Set(aliasTargets)).filter((id) => !registered.has(id));
+check(
+  `别名都指向已注册语言（失效：${staleAliases.length ? staleAliases.join(', ') : '(none)'}）`,
+  staleAliases.length === 0,
+);
+
+// Self-check: a bogus id has to be reported, otherwise the two checks above
+// could both pass by matching nothing at all. Kept independent of the real
+// table so a genuine failure reports once, not twice.
+const unregisteredIn = (ids) => ids.filter((id) => !registered.has(id));
+check('自检：不存在的 hljs id 会被报出', unregisteredIn(['solidity']).length === 1);
+check('自检：已注册的 hljs id 不会误报', unregisteredIn(Array.from(registered).slice(0, 5)).length === 0);
 
 /* ------------------------------------------------------------------ */
 
