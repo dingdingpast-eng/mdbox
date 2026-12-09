@@ -1,6 +1,6 @@
 {
   "name": "yuncai-notetool",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "description": "Local Markdown and text file reader/editor for Windows, built on Electron + CodeMirror 6 + markdown-it",
   "keywords": [
