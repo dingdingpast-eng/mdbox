@@ -198,21 +198,15 @@ export function createFinder({ onCount, onQueryChange, onHighlight } = {}) {
   function revealInEditor() {
     if (!view || typeof view.dispatch !== 'function' || total === 0) return;
 
-    const needle = query.toLowerCase();
-    const text = view.state.doc.toString().toLowerCase();
-    let position = -1;
-    let seen = -1;
-
-    // Walk to the nth occurrence; the count is small enough that this is cheap
-    // and it avoids keeping a parallel position index in sync with edits.
-    while ((position = text.indexOf(needle, position + 1)) !== -1) {
-      seen += 1;
-      if (seen === index) break;
-    }
-    if (position === -1) return;
+    // Positions come from findPositions, the same source the decorations, the
+    // counter and replace-all use. Stepping by one here would instead allow
+    // overlapping matches and pick a different occurrence ("aa" in "aaaa"
+    // counts two matches at 0 and 2, but a one-char advance lands on 1).
+    const target = findPositions(view.state.doc.toString(), query, index + 1)[index];
+    if (!target) return;
 
     view.dispatch({
-      selection: { anchor: position, head: position + query.length },
+      selection: { anchor: target.from, head: target.to },
       scrollIntoView: true,
     });
   }

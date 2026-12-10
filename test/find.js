@@ -154,6 +154,30 @@ try {
   finder.next();
   check('编辑器后端 next 选中第二个', dispatches[1].selection.anchor === 11);
 
+  // Overlapping matches: the selection must land on the same offsets the
+  // decorations and the counter use. Stepping one character at a time would
+  // report two matches for "aa" in "aaaa" but select the wrong second one.
+  const overlapDispatches = [];
+  const overlapView = {
+    state: { doc: { toString: () => 'aaaa' } },
+    dispatch: (spec) => overlapDispatches.push(spec),
+  };
+  finder.setContext({ backend: 'editor', view: overlapView });
+  const overlapCount = finder.setQuery('aa');
+  check('编辑器后端重叠查询计数与非重叠一致', overlapCount.total === 2);
+  check('重叠查询首个选中位置正确', overlapDispatches[0].selection.anchor === 0 && overlapDispatches[0].selection.head === 2);
+  finder.next();
+  check(
+    '重叠查询第二个选中位置正确（与装饰一致）',
+    overlapDispatches[1].selection.anchor === 2 && overlapDispatches[1].selection.head === 4,
+  );
+  check(
+    '重叠查询选中位置都来自 findPositions',
+    overlapDispatches.every(
+      (spec, i) => spec.selection.anchor === findPositions('aaaa', 'aa')[i].from,
+    ),
+  );
+
   finder.setQuery('');
   check('清空查询后无匹配', reported[reported.length - 1][1] === 0);
 
