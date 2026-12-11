@@ -418,9 +418,7 @@ function buildMenu() {
 
 function registerImageProtocol() {
   protocol.handle(images.SCHEME, async (request) => {
-    const parsed = new URL(request.url);
-    const key = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
-    const absolute = images.decodeImageKey(key);
+    const absolute = images.requestPath(request.url);
     if (!absolute) return new Response('bad request', { status: 400 });
 
     const mime = images.mimeFor(absolute);

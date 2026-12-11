@@ -93,6 +93,39 @@ function mimeFor(filePath) {
   return MIME[path.extname(filePath).toLowerCase()] || null;
 }
 
+/**
+ * Turns an incoming ycntimg:// request URL into an absolute path.
+ *
+ * Lives here rather than in main.js so the scheme's URL format is described in
+ * one place, and so the malformed-input path can be tested without electron.
+ *
+ * @param {string} requestUrl
+ * @returns {string|null} absolute path, or null when the URL cannot be decoded
+ */
+function requestPath(requestUrl) {
+  if (typeof requestUrl !== 'string' || !requestUrl) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(requestUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== `${SCHEME}:`) return null;
+
+  // decodeURIComponent throws on a malformed escape such as "%zz". A broken
+  // image reference has to come back as a bad request, not as an exception
+  // escaping the protocol handler.
+  let key;
+  try {
+    key = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+  } catch {
+    return null;
+  }
+
+  return decodeImageKey(key);
+}
+
 module.exports = {
   MIME,
   SCHEME,
@@ -102,4 +135,5 @@ module.exports = {
   decodeImageKey,
   imageUrl,
   mimeFor,
+  requestPath,
 };

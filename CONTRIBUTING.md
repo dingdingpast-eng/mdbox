@@ -17,7 +17,7 @@
 git clone https://github.com/dingdingpast-eng/yuncai-notetool.git
 cd yuncai-notetool
 pnpm install          # 会顺带下载 Electron 二进制（约 120MB）
-pnpm test             # 11 个测试套件
+pnpm test             # 12 个测试套件
 .\start.cmd           # 首次运行；之后双击 ycnt.vbs
 pnpm dist             # 生成安装包 dist\yuncai-notetool-<版本>-x64-setup.exe
 ```
@@ -79,6 +79,7 @@ Markdown 允许内嵌原始 HTML，不过净化就等于开了个 XSS 口子。
 | `test/encoding.js` | 文件编码约束（ASCII / BOM） |
 | `test/formats.js` | 格式表：显示方式、可绑定性、与注册脚本一致 |
 | `test/files.js` | 读写、编码往返、原子保存、二进制拒绝 |
+| `test/images.js` | `ycntimg://` 路径解析、键编解码、只放行图片类型 |
 | `test/markdown.js` | 渲染管线、XSS 净化、代码/纯文本视图 |
 | `test/renderer.js` | 渲染层路径解析与 `ycntimg://` 编码 |
 | `test/find.js` | 查找匹配计数、DOM 范围定位、全部替换 |
